@@ -915,13 +915,33 @@ def register_other_routes(flask_app, login_required, get_common_template_data):
     # ===== Конец роута broadcast_delete_media =====
     
     # ===== СПИСОК ПРОМОКОДОВ =====
-    # Возвращает список всех существующих промокодов
+    # Возвращает список промокодов: вручную созданные или автопромокоды «Ушедших клиентов»
     @flask_app.route('/other/promo/list')
     @login_required
     def promo_list():
         try:
-            promos = rw_repo.list_promo_codes(include_inactive=True)
-            return jsonify({'ok': True, 'promos': promos})
+            scope = 'auto' if request.args.get('scope') == 'auto' else 'manual'
+            try:
+                page = max(1, int(request.args.get('page', 1)))
+            except (TypeError, ValueError):
+                page = 1
+            sort = request.args.get('sort', 'created')
+            if sort not in ('created', 'used', 'per_user', 'discount'):
+                sort = 'created'
+            order = 'asc' if request.args.get('order') == 'asc' else 'desc'
+            per_page = 20
+            promos, total = rw_repo.list_promo_codes_page(scope=scope, page=page, per_page=per_page, sort=sort, order=order)
+            pages = max(1, (total + per_page - 1) // per_page)
+            return jsonify({
+                'ok': True,
+                'promos': promos,
+                'total': total,
+                'page': min(page, pages),
+                'pages': pages,
+                'scope': scope,
+                'sort': sort,
+                'order': order,
+            })
         except Exception as e:
             logger.error(f"Ошибка получения списка промокодов: {e}")
             return jsonify({'ok': False, 'error': str(e)}), 500

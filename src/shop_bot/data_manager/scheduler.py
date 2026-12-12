@@ -12,6 +12,7 @@ from shop_bot.data_manager import resource_monitor
 from shop_bot.data_manager import speedtest_runner
 from shop_bot.data_manager import backup_manager
 from shop_bot.data_manager import trial_cleanup_service
+from shop_bot.support_bot.media_store import cleanup_expired_media, get_retention_days
 
 from shop_bot.modules import remnawave_api
 
@@ -40,6 +41,8 @@ _last_resource_collect_at: datetime | None = None
 _last_resource_alert_at: dict[tuple[str, str, str], datetime] = {}
 _last_memory_diagnostics_at: datetime | None = None
 _last_fsm_cleanup_at: datetime | None = None
+_last_support_media_cleanup_at: datetime | None = None
+SUPPORT_MEDIA_CLEANUP_INTERVAL_SECONDS = 3600
 
 async def sync_keys_with_panels():
     logger.debug("Scheduler: Запускаю синхронизацию с Remnawave API...")
@@ -419,6 +422,21 @@ async def _maybe_cleanup_fsm(bot_controller: BotController):
         logger.debug(f"Scheduler: Очищено пустых FSM-записей: {removed_total}.")
 
 
+async def _maybe_cleanup_support_media():
+    global _last_support_media_cleanup_at
+    now = get_msk_time()
+    if _last_support_media_cleanup_at and (now - _last_support_media_cleanup_at).total_seconds() < SUPPORT_MEDIA_CLEANUP_INTERVAL_SECONDS:
+        return
+    _last_support_media_cleanup_at = now
+    try:
+        retention_days = get_retention_days()
+        removed = await asyncio.to_thread(cleanup_expired_media, retention_days)
+        if removed:
+            logger.info(f"Scheduler: Удалено вложений поддержки старше {retention_days} дн.: {removed}.")
+    except Exception as e:
+        logger.error(f"Scheduler: Ошибка очистки вложений поддержки: {e}", exc_info=True)
+
+
 async def _maybe_log_memory_diagnostics():
     global _last_memory_diagnostics_at
     now = get_msk_time()
@@ -456,6 +474,7 @@ async def periodic_subscription_check(bot_controller: BotController):
             await _maybe_collect_resource_metrics(bot)
 
             await _maybe_cleanup_fsm(bot_controller)
+            await _maybe_cleanup_support_media()
             await _maybe_log_memory_diagnostics()
 
         except Exception as e:

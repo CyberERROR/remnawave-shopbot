@@ -698,6 +698,40 @@ def list_promo_codes(include_inactive: bool = True) -> list[dict]:
         return [dict(row) for row in cursor.fetchall()]
 
 
+def list_promo_codes_page(
+    scope: str = "manual",
+    page: int = 1,
+    per_page: int = 20,
+    sort: str = "created",
+    order: str = "desc",
+) -> tuple[list[dict], int]:
+    auto_condition = "code GLOB 'BACK[0-9]*'"
+    scope_condition = auto_condition if scope == "auto" else f"NOT ({auto_condition})"
+    direction = "ASC" if order == "asc" else "DESC"
+    if sort == "per_user":
+        order_clause = f"(usage_limit_per_user IS NULL) {direction}, usage_limit_per_user {direction}, created_at {direction}, code"
+    else:
+        sort_columns = {
+            "created": "created_at",
+            "used": "used_total",
+            "discount": "COALESCE(discount_percent, discount_amount, reward_value, 0)",
+        }
+        sort_column = sort_columns.get(sort, sort_columns["created"])
+        order_clause = f"{sort_column} {direction}, created_at {direction}, code"
+    with _connect() as conn:
+        cursor = conn.cursor()
+        total = int(cursor.execute(
+            f"SELECT COUNT(*) FROM promo_codes WHERE {scope_condition}"
+        ).fetchone()[0])
+        pages = max(1, (total + per_page - 1) // per_page)
+        page = min(max(1, page), pages)
+        cursor.execute(
+            f"SELECT * FROM promo_codes WHERE {scope_condition} ORDER BY {order_clause} LIMIT ? OFFSET ?",
+            (per_page, (page - 1) * per_page),
+        )
+        return [dict(row) for row in cursor.fetchall()], total
+
+
 def check_promo_code_available(code: str, user_id: int) -> tuple[dict | None, str | None]:
     """Проверить возможность использования промокода, не изменяя лимиты."""
     code_s = (code or "").strip().upper()

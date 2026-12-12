@@ -28,7 +28,7 @@
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-sky-400/10 text-sky-300"><i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i></span>
         <div class="min-w-0">
             <p class="truncate text-[10px] font-medium uppercase tracking-wider text-white/45">Отправлено</p>
-            <p class="text-lg font-semibold leading-tight tabular-nums text-white">{{ stats.sent }}</p>
+            <p id="notification-stat-sent" class="text-lg font-semibold leading-tight tabular-nums text-white">{{ stats.sent }}</p>
         </div>
     </div>
     <div class="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
@@ -42,7 +42,7 @@
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-rose-400/10 text-rose-300"><i data-lucide="circle-alert" class="h-4 w-4" aria-hidden="true"></i></span>
         <div class="min-w-0">
             <p class="truncate text-[10px] font-medium uppercase tracking-wider text-white/45">Ошибок доставки</p>
-            <p class="text-lg font-semibold leading-tight tabular-nums text-white">{{ stats.failed }}</p>
+            <p id="notification-stat-failed" class="text-lg font-semibold leading-tight tabular-nums text-white">{{ stats.failed }}</p>
         </div>
     </div>
     <div class="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
@@ -123,6 +123,24 @@
             {'value': '{minutes_left}', 'label': 'Минут'},
             {'value': '{expiry_date}', 'label': 'Дата окончания'}
         ]
+    },
+    {
+        'id': 'winback',
+        'title': 'Ушедшие клиенты',
+        'description': 'Пишет тем, кто покупал раньше, но не продлевает подписку указанное число месяцев. К сообщению прикладывается персональный промокод со скидкой.',
+        'icon': 'user-round-x',
+        'color': 'violet',
+        'button_text': 'Купить со скидкой',
+        'button_action': 'buy',
+        'variables': [
+            {'value': '{first_name}', 'label': 'Имя'},
+            {'value': '{username}', 'label': 'Username'},
+            {'value': '{promo_code}', 'label': 'Промокод'},
+            {'value': '{promo_discount}', 'label': 'Скидка, %'},
+            {'value': '{promo_valid_days}', 'label': 'Дней на активацию'},
+            {'value': '{months_inactive}', 'label': 'Месяцев без покупок'},
+            {'value': '{remaining_days}', 'label': 'Дней до остановки'}
+        ]
     }
 ] %}
 
@@ -130,7 +148,7 @@
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-4">
         {% for event in events %}
         <button type="button" data-select-notification="{{ event.id }}" class="notification-choice group flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5 text-left transition-colors duration-150 hover:border-white/[0.16] hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/50">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] {% if event.color == 'emerald' %}bg-emerald-400/10 text-emerald-300{% elif event.color == 'amber' %}bg-amber-400/10 text-amber-300{% else %}bg-sky-400/10 text-sky-300{% endif %}"><i data-lucide="{{ event.icon }}" class="h-4 w-4" aria-hidden="true"></i></span>
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] {% if event.color == 'emerald' %}bg-emerald-400/10 text-emerald-300{% elif event.color == 'amber' %}bg-amber-400/10 text-amber-300{% elif event.color == 'violet' %}bg-violet-400/10 text-violet-300{% else %}bg-sky-400/10 text-sky-300{% endif %}"><i data-lucide="{{ event.icon }}" class="h-4 w-4" aria-hidden="true"></i></span>
             <span class="min-w-0 flex-1">
                 <span class="flex items-center gap-2">
                     <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{{ event.title }}</span>
@@ -140,9 +158,6 @@
             </span>
         </button>
         {% endfor %}
-        <div class="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] px-3 py-2.5 text-[11px] text-white/30">
-            <i data-lucide="plus" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i><span class="truncate">Место для новых сценариев</span>
-        </div>
     </div>
 
     {% for event in events %}
@@ -150,21 +165,19 @@
     {% set event_schedule = schedule[event.id] %}
     <section data-event-panel="{{ event.id }}" class="space-y-3 {% if event.id != 'trial' %}hidden{% endif %}">
         <header class="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] {% if event.color == 'emerald' %}bg-emerald-400/10 text-emerald-300{% elif event.color == 'amber' %}bg-amber-400/10 text-amber-300{% else %}bg-sky-400/10 text-sky-300{% endif %}"><i data-lucide="{{ event.icon }}" class="h-4 w-4" aria-hidden="true"></i></span>
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] {% if event.color == 'emerald' %}bg-emerald-400/10 text-emerald-300{% elif event.color == 'amber' %}bg-amber-400/10 text-amber-300{% elif event.color == 'violet' %}bg-violet-400/10 text-violet-300{% else %}bg-sky-400/10 text-sky-300{% endif %}"><i data-lucide="{{ event.icon }}" class="h-4 w-4" aria-hidden="true"></i></span>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                     <h3 class="text-[13px] font-semibold text-white">{{ event.title }}</h3>
                     <span class="rounded-full border border-white/[0.08] px-2 py-0.5 text-[10px] text-white/40">Сценарий</span>
+                    {% if event.id == 'trial' %}<span class="rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-0.5 text-[10px] tabular-nums text-emerald-300">{{ stats.trial }} новых</span>{% elif event.id == 'unpaid' %}<span class="rounded-full border border-amber-400/20 bg-amber-400/[0.06] px-2 py-0.5 text-[10px] tabular-nums text-amber-300">{{ stats.unpaid }} неоплаченных</span>{% elif event.id == 'expiry' %}<span class="rounded-full border border-sky-400/20 bg-sky-400/[0.06] px-2 py-0.5 text-[10px] tabular-nums text-sky-300">{{ stats.expiring }} истекающих</span>{% elif event.id == 'winback' %}<span class="rounded-full border border-violet-400/20 bg-violet-400/[0.06] px-2 py-0.5 text-[10px] tabular-nums text-violet-300">{{ stats.winback }} ушедших</span><span class="rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-0.5 text-[10px] tabular-nums text-emerald-300">{{ stats.winback_returned }} вернулось</span>{% endif %}
                 </div>
                 <p class="mt-0.5 text-[11px] leading-snug text-white/45">{{ event.description }}</p>
             </div>
             <label class="flex shrink-0 cursor-pointer select-none items-center gap-2.5">
                 <span class="text-[11px] font-medium text-white/60" data-enabled-label>{{ 'Включено' if item.enabled else 'Выключено' }}</span>
                 <input type="checkbox" data-enabled class="peer sr-only" {% if item.enabled %}checked{% endif %}>
-                <span class="relative inline-flex items-center">
-                    <span class="h-5 w-9 rounded-full bg-white/10 transition-colors duration-150 peer-checked:bg-emerald-400 peer-focus-visible:ring-2 peer-focus-visible:ring-white/40"></span>
-                    <span class="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white/60 transition-transform duration-150 peer-checked:translate-x-4 peer-checked:bg-white"></span>
-                </span>
+                <span class="relative block h-5 w-9 shrink-0 rounded-full bg-white/10 transition-colors duration-150 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white/60 after:transition-transform after:content-[''] peer-checked:bg-emerald-400 peer-checked:after:translate-x-4 peer-checked:after:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-white/40"></span>
             </label>
         </header>
 
@@ -179,39 +192,90 @@
             <div class="grid grid-cols-1 gap-2 lg:grid-cols-3">
                 {% if event.id == 'expiry' %}
                 {% set schedule_fields = [
-                    ('start_before_minutes', 'Первое сообщение', 'За это время до окончания', 'start'),
-                    ('repeat_interval_minutes', 'Повторять каждые', 'Пауза между сообщениями', 'interval'),
-                    ('stop_before_minutes', 'Прекратить отправки', '0 — в момент окончания', 'duration')
+                    ('start_before_minutes', 'Первое сообщение', 'За это время до окончания', 'start', false),
+                    ('repeat_interval_minutes', 'Повторять каждые', 'Пауза между сообщениями', 'interval', false),
+                    ('stop_before_minutes', 'Прекратить отправки', '0 — в момент окончания', 'duration', false)
+                ] %}
+            {% elif event.id == 'winback' %}
+                {% set schedule_fields = [
+                    ('inactive_months', 'Не покупает', 'Порог в месяцах без оплат', 'start', true),
+                    ('repeat_interval_minutes', 'Повторять каждые', 'Пауза между сообщениями', 'interval', false),
+                    ('active_duration_minutes', 'Общий срок серии', 'Дальше не отправляем', 'duration', false)
                 ] %}
             {% else %}
                 {% set schedule_fields = [
-                    ('start_delay_minutes', 'Первое сообщение', 'После регистрации или счёта', 'start'),
-                    ('repeat_interval_minutes', 'Повторять каждые', 'Пауза между сообщениями', 'interval'),
-                    ('active_duration_minutes', 'Общий срок серии', 'Дальше не отправляем', 'duration')
+                    ('start_delay_minutes', 'Первое сообщение', 'После регистрации или счёта', 'start', false),
+                    ('repeat_interval_minutes', 'Повторять каждые', 'Пауза между сообщениями', 'interval', false),
+                    ('active_duration_minutes', 'Общий срок серии', 'Дальше не отправляем', 'duration', false)
                 ] %}
             {% endif %}
-            {% for field, title, hint, schedule_key in schedule_fields %}
+            {% for field, title, hint, schedule_key, months_only in schedule_fields %}
                 {% set part = event_schedule[schedule_key] %}
                 <div data-schedule-field="{{ field }}" class="rounded-xl border border-white/[0.06] bg-black/20 p-2.5">
                     <label class="block text-[11px] font-medium text-white/65">{{ title }}</label>
                     <p class="mb-2 mt-0.5 text-[10px] leading-snug text-white/35">{{ hint }}</p>
                     <div class="grid grid-cols-[minmax(0,1fr)_104px] gap-1.5">
-                        <input type="number" data-schedule-value min="{{ 0 if field in ['start_delay_minutes', 'stop_before_minutes'] else 0.01 }}" step="any" value="{{ part.value }}" class="min-w-0 rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 text-xs tabular-nums text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
+                        <input type="number" data-schedule-value min="{{ 1 if months_only else (0 if field in ['start_delay_minutes', 'stop_before_minutes'] else 0.01) }}" step="{{ 1 if months_only else 'any' }}" {% if months_only %}max="36"{% endif %} value="{{ part.value }}" class="min-w-0 rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 text-xs tabular-nums text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
+                        {% if months_only %}
+                        <span class="flex items-center justify-center rounded-lg border border-white/[0.08] bg-black/30 px-2 text-[11px] text-white/45">мес.</span>
+                        {% else %}
                         <select data-schedule-unit class="rounded-lg border border-white/[0.08] bg-black/30 px-2 py-2 text-[11px] text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
                             <option value="1" {% if part.unit == 'minutes' %}selected{% endif %}>минут</option>
                             <option value="60" {% if part.unit == 'hours' %}selected{% endif %}>часов</option>
                             {% if event.id != 'unpaid' %}<option value="1440" {% if part.unit == 'days' %}selected{% endif %}>дней</option><option value="43200" {% if part.unit == 'months' %}selected{% endif %}>месяцев</option>{% endif %}
                         </select>
+                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}
             </div>
-            <div class="mt-2.5 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed text-white/40"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true"></i><span>Проверка каждые 20 секунд: пропущенные слоты не копятся, отправляется только актуальный. Месяц = 30 дней.{% if event.id == 'unpaid' %} Срок серии не больше времени жизни счёта у шлюза.{% endif %}{% if event.id == 'expiry' %} После продления серия считается от новой даты, после истечения ключа отправок нет.{% endif %}</span></div>
+            <div class="mt-2.5 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed text-white/40"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true"></i><span>Проверка каждые 20 секунд: пропущенные слоты не копятся, отправляется только актуальный. Месяц = 30 дней.{% if event.id == 'unpaid' %} Срок серии не больше времени жизни счёта у шлюза.{% endif %}{% if event.id == 'expiry' %} После продления серия считается от новой даты, после истечения ключа отправок нет.{% endif %}{% if event.id == 'winback' %} Отсчёт идёт от даты окончания последней оплаченной подписки, сообщения не уходят тем, у кого есть действующая подписка.{% endif %}</span></div>
         </section>
+
+        {% if event.id == 'winback' %}
+        <section class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+            <div class="mb-2.5 flex items-center gap-2.5">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-400/10 text-violet-300"><i data-lucide="ticket-percent" class="h-3.5 w-3.5" aria-hidden="true"></i></span>
+                <div class="min-w-0">
+                    <h4 class="text-xs font-medium text-white">Персональный промокод</h4>
+                    <p class="text-[11px] text-white/40">Один код на клиента, активация один раз</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div class="rounded-xl border border-white/[0.06] bg-black/20 p-2.5">
+                    <label for="winback-discount" class="block text-[11px] font-medium text-white/65">Скидка на покупку</label>
+                    <p class="mb-2 mt-0.5 text-[10px] leading-snug text-white/35">Процент от стоимости тарифа</p>
+                    <div class="grid grid-cols-[minmax(0,1fr)_104px] gap-1.5">
+                        <input id="winback-discount" type="number" data-promo-discount min="1" max="90" step="1" value="{{ item.promo_discount_percent }}" class="min-w-0 rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 text-xs tabular-nums text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
+                        <span class="flex items-center justify-center rounded-lg border border-white/[0.08] bg-black/30 px-2 text-[11px] text-white/45">%</span>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-white/[0.06] bg-black/20 p-2.5">
+                    <label for="winback-days" class="block text-[11px] font-medium text-white/65">Срок действия</label>
+                    <p class="mb-2 mt-0.5 text-[10px] leading-snug text-white/35">Сколько дней клиент может активировать код</p>
+                    <div class="grid grid-cols-[minmax(0,1fr)_104px] gap-1.5">
+                        <input id="winback-days" type="number" data-promo-days min="1" max="365" step="1" value="{{ item.promo_valid_days }}" class="min-w-0 rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 text-xs tabular-nums text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
+                        <span class="flex items-center justify-center rounded-lg border border-white/[0.08] bg-black/30 px-2 text-[11px] text-white/45">дн.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2.5 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed text-white/40"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true"></i><span>Код создаётся в момент первой отправки и появляется в разделе «Прочее → Промокоды» со скидкой, лимитом 1 активация на клиента и указанным сроком. Истекающий код продлевается на новый срок, использованный больше не отправляется.</span></div>
+        </section>
+        {% endif %}
 
         <div class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
             <section class="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-                <div class="mb-2 flex flex-wrap items-center justify-between gap-2"><label for="{{ event.id }}-text" class="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Текст сообщения</label><div class="flex items-center gap-2"><span class="text-[10px] text-white/30">HTML Telegram</span><button type="button" data-reset-message class="inline-flex h-6 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-[10px] text-white/55 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-white" title="Вернуть стандартный текст"><i data-lucide="rotate-ccw" class="h-3 w-3" aria-hidden="true"></i>Сбросить</button></div></div>
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <label for="{{ event.id }}-text" class="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Текст сообщения</label>
+                        <label class="flex cursor-pointer select-none items-center gap-1.5 text-[10px] font-medium text-white/55" title="Показать текст с форматированием">
+                            <input type="checkbox" data-message-preview class="peer sr-only" checked>
+                            <span class="flex h-3.5 w-3.5 items-center justify-center rounded border border-white/20 bg-white/10 text-[9px] font-bold leading-none text-transparent transition-colors duration-150 peer-hover:border-white/35 peer-checked:border-emerald-400/70 peer-checked:bg-emerald-400 peer-checked:text-[#04120b] peer-focus-visible:ring-2 peer-focus-visible:ring-white/40" aria-hidden="true">✓</span>
+                            <span>Предпросмотр</span>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2"><span class="text-[10px] text-white/30">HTML Telegram</span><button type="button" data-reset-message class="inline-flex h-6 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-[10px] text-white/55 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-white" title="Вернуть стандартный текст"><i data-lucide="rotate-ccw" class="h-3 w-3" aria-hidden="true"></i>Сбросить</button></div>
+                </div>
                 <div class="mb-2 flex flex-wrap items-center gap-1" aria-label="Форматирование сообщения">
                     <button type="button" data-html-tag="b" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-[11px] font-bold text-white/65 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white" title="Жирный">B</button>
                     <button type="button" data-html-tag="i" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-[11px] italic text-white/65 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white" title="Курсив">I</button>
@@ -223,7 +287,8 @@
                     <button type="button" data-html-tag="blockquote" class="h-7 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-[10px] text-white/65 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white" title="Цитата">Quote</button>
                     <button type="button" data-html-tag="tg-emoji" class="flex h-7 items-center gap-1.5 rounded-lg border border-violet-400/20 bg-violet-400/[0.06] px-2 text-[10px] font-medium text-violet-300 transition-colors duration-150 hover:bg-violet-400/[0.12]" title="Вставить Premium Emoji"><i data-lucide="smile-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>Premium Emoji</button>
                 </div>
-                <textarea id="{{ event.id }}-text" data-message rows="8" class="min-h-[184px] w-full resize-y rounded-xl border border-white/[0.08] bg-black/30 p-3 font-mono text-xs leading-relaxed text-white placeholder:text-white/25 outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40" placeholder="Введите текст с HTML-разметкой">{{ item.text }}</textarea>
+                <textarea id="{{ event.id }}-text" data-message rows="8" class="hidden min-h-[184px] w-full resize-y rounded-xl border border-white/[0.08] bg-black/30 p-3 font-mono text-xs leading-relaxed text-white placeholder:text-white/25 outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40" placeholder="Введите текст с HTML-разметкой">{{ item.text }}</textarea>
+                <div data-message-visual contenteditable="true" role="textbox" aria-multiline="true" aria-label="Визуальный редактор сообщения" data-placeholder="Введите текст с HTML-разметкой" class="min-h-[184px] max-h-[360px] w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-white/[0.08] bg-black/30 p-3 text-xs leading-relaxed text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40"></div>
                 <div class="mt-2 flex flex-wrap items-center gap-1"><span class="mr-1 text-[10px] font-semibold uppercase tracking-wider text-white/30">Переменные</span>{% for variable in event.variables %}<button type="button" data-variable="{{ variable.value }}" class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-white/60 transition-colors duration-150 hover:border-sky-400/25 hover:text-sky-300" title="Вставить {{ variable.value }}">{{ variable.label }} <span class="text-white/25">{{ variable.value }}</span></button>{% endfor %}</div>
             </section>
 
@@ -244,11 +309,18 @@
 </section>
 
 <section data-main-panel="history" class="main-panel hidden overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03]">
-    <header class="flex items-center gap-2.5 border-b border-white/[0.08] p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-400/10 text-sky-300"><i data-lucide="history" class="h-3.5 w-3.5" aria-hidden="true"></i></span><div class="min-w-0"><h3 class="text-xs font-medium text-white">Журнал отправок</h3><p class="text-[11px] text-white/40">Каждый слот пишется отдельно: план и факт</p></div></header>
-    <div class="overflow-x-auto"><table class="w-full min-w-[1000px] text-left"><thead><tr class="border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-wider text-white/35"><th class="px-3 py-2">Сценарий</th><th class="px-3 py-2">Пользователь</th><th class="px-3 py-2">Объект</th><th class="px-3 py-2">Статус</th><th class="px-3 py-2">Слот</th><th class="px-3 py-2">Отправлено</th><th class="px-3 py-2">Ошибка</th></tr></thead><tbody>
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] p-3">
+        <div class="flex min-w-0 items-center gap-2.5"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-400/10 text-sky-300"><i data-lucide="history" class="h-3.5 w-3.5" aria-hidden="true"></i></span><div class="min-w-0"><h3 class="text-xs font-medium text-white">Журнал отправок</h3><p class="text-[11px] text-white/40">Каждый слот пишется отдельно: план и факт</p></div></div>
+        <div class="flex items-center gap-2">
+            <label for="notification-history-days" class="whitespace-nowrap text-[10px] font-medium text-white/45">Хранить дней</label>
+            <input id="notification-history-days" type="number" min="1" max="365" value="10" class="h-8 w-16 rounded-lg border border-white/[0.08] bg-black/30 px-2 text-xs tabular-nums text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40">
+            <button type="button" id="notification-history-clear" class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-400/15 bg-rose-400/[0.05] px-2.5 text-[11px] font-medium text-rose-300/80 transition-colors duration-150 hover:bg-rose-400/[0.1] hover:text-rose-200"><i data-lucide="eraser" class="h-3.5 w-3.5" aria-hidden="true"></i>Очистить</button>
+        </div>
+    </header>
+    <div class="overflow-x-auto"><table class="w-full min-w-[1000px] text-left"><thead><tr class="border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-wider text-white/35"><th class="px-3 py-2">Сценарий</th><th class="px-3 py-2">Пользователь</th><th class="px-3 py-2">Объект</th><th class="px-3 py-2">Статус</th><th class="px-3 py-2">Слот</th><th class="px-3 py-2">Отправлено</th><th class="px-3 py-2">Ошибка</th></tr></thead><tbody id="notification-history-body">
         {% for row in recent %}
         <tr class="border-b border-white/[0.04] text-[11px] last:border-0">
-            <td class="px-3 py-2 text-white/70">{{ 'Пробный период' if row.event_type == 'trial' else ('Неоплаченный счёт' if row.event_type == 'unpaid' else 'Окончание подписки') }}</td>
+            <td class="px-3 py-2 text-white/70">{{ {'trial': 'Пробный период', 'unpaid': 'Неоплаченный счёт', 'expiry': 'Окончание подписки', 'winback': 'Ушедшие клиенты'}.get(row.event_type, row.event_type) }}</td>
             <td class="px-3 py-2"><span class="text-white">{{ '@' ~ row.username if row.username else row.first_name or 'Пользователь' }}</span><span class="ml-1.5 font-mono text-[10px] text-white/30">{{ row.user_id }}</span></td>
             <td class="max-w-[180px] truncate px-3 py-2 font-mono text-[10px] text-white/40" title="{{ row.reference_key or row.target_key }}">{{ row.reference_key or row.target_key }}</td>
             <td class="px-3 py-2">{% if row.status == 'sent' %}<span class="rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-1.5 py-0.5 text-[10px] text-emerald-300">Отправлено</span>{% elif row.status == 'failed' %}<span class="rounded-full border border-rose-400/20 bg-rose-400/[0.06] px-1.5 py-0.5 text-[10px] text-rose-300">Ошибка</span>{% elif row.status == 'blocked' %}<span class="rounded-full border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-white/45">Бот заблокирован</span>{% else %}<span class="rounded-full border border-amber-400/20 bg-amber-400/[0.06] px-1.5 py-0.5 text-[10px] text-amber-300">В процессе</span>{% endif %}</td>
@@ -258,6 +330,14 @@
         </tr>
         {% else %}<tr><td colspan="7" class="px-3 py-10 text-center"><i data-lucide="inbox" class="mx-auto mb-2 h-6 w-6 text-white/20" aria-hidden="true"></i><p class="text-[11px] text-white/35">Отправок пока не было</p></td></tr>{% endfor %}
     </tbody></table></div>
+    <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-2.5">
+        <p class="text-[11px] text-white/40">Всего записей: <span id="notification-history-total" class="tabular-nums text-white/65">{{ history.total }}</span></p>
+        <div class="flex items-center gap-1.5">
+            <button type="button" id="notification-history-prev" class="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="chevron-left" class="h-3.5 w-3.5" aria-hidden="true"></i>Назад</button>
+            <span class="px-1 text-[11px] tabular-nums text-white/45">Стр. <span id="notification-history-page" class="text-white/75">{{ history.page }}</span> из <span id="notification-history-pages" class="text-white/75">{{ history.pages }}</span></span>
+            <button type="button" id="notification-history-next" class="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40">Вперёд<i data-lucide="chevron-right" class="h-3.5 w-3.5" aria-hidden="true"></i></button>
+        </div>
+    </footer>
 </section>
 
 <section data-main-panel="unresponsive" class="main-panel hidden overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03]">
@@ -275,6 +355,74 @@
         <div class="space-y-2.5"><div><label for="notification-emoji-id" class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-white/45">Custom Emoji ID</label><input id="notification-emoji-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Например: 5323156532771569774" class="w-full rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 font-mono text-xs text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40"></div><div><label for="notification-emoji-fallback" class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-white/45">Обычный эмодзи для отображения</label><input id="notification-emoji-fallback" type="text" maxlength="8" value="💎" class="w-full rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-2 text-xs text-white outline-none transition-colors duration-150 hover:border-white/20 focus:border-white/20 focus-visible:ring-2 focus-visible:ring-white/40"></div><div class="rounded-lg border border-white/[0.06] bg-black/20 p-2.5 text-[10px] leading-relaxed text-white/40">Будет вставлен тег <code class="text-violet-300">&lt;tg-emoji emoji-id="ID"&gt;💎&lt;/tg-emoji&gt;</code></div><div class="flex justify-end gap-1.5 border-t border-white/[0.06] pt-2.5"><button type="button" onclick="closeModal('notification-emoji-modal')" class="rounded-lg border border-white/[0.08] px-3 py-2 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.04]">Отмена</button><button type="button" id="notification-emoji-insert" class="rounded-lg border border-violet-400/25 bg-violet-400/10 px-3 py-2 text-[11px] font-medium text-violet-300 transition-colors duration-150 hover:bg-violet-400/[0.16]">Вставить</button></div></div>
     </div>
 </div>
+
+<style>
+    [data-message-visual] a {
+        color: #7dd3fc;
+        text-decoration: underline;
+    }
+
+    [data-message-visual] code,
+    [data-message-visual] pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-message-visual] code {
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 1px 4px;
+        color: #bae6fd;
+    }
+
+    [data-message-visual] pre {
+        margin: 6px 0;
+        overflow-x: auto;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        padding: 8px;
+        white-space: pre-wrap;
+    }
+
+    [data-message-visual] blockquote {
+        margin: 6px 0;
+        border-left: 3px solid rgba(125, 211, 252, 0.65);
+        padding-left: 9px;
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    [data-message-visual] .notification-visual-spoiler {
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.16);
+        padding: 1px 3px;
+    }
+
+    [data-message-visual] .notification-visual-emoji {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        margin: 0 1px;
+        vertical-align: -3px;
+        font-size: 12px;
+        line-height: 1;
+    }
+
+    [data-message-visual] .notification-visual-emoji img,
+    [data-message-visual] .notification-visual-emoji video,
+    [data-message-visual] .notification-visual-emoji svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    [data-message-visual]:empty::before {
+        content: attr(data-placeholder);
+        color: rgba(255, 255, 255, 0.25);
+        pointer-events: none;
+    }
+</style>
 
 <script>
 window.notificationInitialConfig = {{ config|tojson }};
@@ -329,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     choices.forEach(choice => choice.addEventListener('click', () => selectNotification(choice.dataset.selectNotification)));
 
     const getPanel = type => document.querySelector(`[data-event-panel="${type}"]`);
+    const eventTypes = ['trial', 'unpaid', 'expiry', 'winback'];
 
     const updateUrlVisibility = row => {
         const action = row.querySelector('[data-button-action]').value;
@@ -377,10 +526,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (focusText) row.querySelector('[data-button-text]').focus();
     };
 
-    for (const type of ['trial', 'unpaid', 'expiry']) {
+    for (const type of eventTypes) {
         const panel = getPanel(type);
         const buttons = window.notificationInitialConfig[type]?.buttons || [];
         buttons.forEach(button => appendButton(type, button));
+        if (!buttons.length && type === 'winback') {
+            const trigger = panel.querySelector('[data-add-action]');
+            appendButton(type, {action: trigger.dataset.defaultAction, text: trigger.dataset.defaultText});
+        }
         panel.querySelector('[data-add-url]').addEventListener('click', () => appendButton(type, {action: 'url', text: 'Открыть ссылку'}, true));
         panel.querySelector('[data-add-action]').addEventListener('click', event => {
             const trigger = event.currentTarget;
@@ -398,13 +551,332 @@ document.addEventListener('DOMContentLoaded', () => {
         textarea.setSelectionRange(contentStart, contentStart + selected.length);
     };
 
+    const visualEditor = panel => panel.querySelector('[data-message-visual]');
+    const messageInput = panel => panel.querySelector('[data-message]');
+    const previewToggle = panel => panel.querySelector('[data-message-preview]');
+    const visualMode = panel => previewToggle(panel).checked;
+
+    const escapeVisualText = value => String(value ?? '').replace(/\u200b/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const customEmojiCache = new Map();
+    const customEmojiScriptPromises = new Map();
+    const customEmojiAnimations = new Map();
+    const customEmojiObserver = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                const animation = customEmojiAnimations.get(entry.target);
+                if (!animation) return;
+                if (entry.isIntersecting) animation.play();
+                else animation.pause();
+            });
+        }, {rootMargin: '120px'})
+        : null;
+
+    const isCustomEmojiVisible = target => Boolean(target.offsetWidth || target.offsetHeight || target.getClientRects().length);
+
+    const stopCustomEmojiAnimation = target => {
+        if (customEmojiObserver) customEmojiObserver.unobserve(target);
+        const animation = customEmojiAnimations.get(target);
+        if (animation) {
+            animation.destroy();
+            customEmojiAnimations.delete(target);
+        }
+        const video = target.querySelector && target.querySelector('video');
+        if (video) {
+            video.pause();
+            video.autoplay = false;
+        }
+    };
+
+    const releaseCustomEmojiAnimations = root => {
+        if (!root) return;
+        if (root.dataset && root.dataset.emojiId) stopCustomEmojiAnimation(root);
+        if (root.querySelectorAll) root.querySelectorAll('[data-emoji-id]').forEach(stopCustomEmojiAnimation);
+    };
+
+    const loadCustomEmojiScript = (src, globalName) => {
+        if (window[globalName]) return Promise.resolve();
+        if (customEmojiScriptPromises.has(src)) return customEmojiScriptPromises.get(src);
+        const promise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Failed to load ' + src));
+            document.head.appendChild(script);
+        });
+        customEmojiScriptPromises.set(src, promise);
+        return promise;
+    };
+
+    const fetchCustomEmoji = emojiId => {
+        if (!customEmojiCache.has(emojiId)) {
+            const promise = fetch(`/api/custom-emoji/${encodeURIComponent(emojiId)}/file`, {credentials: 'same-origin'})
+                .then(async response => {
+                    if (!response.ok) return null;
+                    const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+                    if (contentType.includes('image/webp')) return {kind: 'webp', url: URL.createObjectURL(await response.blob())};
+                    if (contentType.includes('video/webm')) return {kind: 'webm', url: URL.createObjectURL(await response.blob())};
+                    if (contentType.includes('gzip')) {
+                        const buffer = await response.arrayBuffer();
+                        await loadCustomEmojiScript('https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js', 'fflate');
+                        const jsonBytes = window.fflate.gunzipSync(new Uint8Array(buffer));
+                        const json = new TextDecoder().decode(jsonBytes);
+                        await loadCustomEmojiScript('https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js', 'lottie');
+                        return {kind: 'tgs', json};
+                    }
+                    return null;
+                })
+                .catch(() => null);
+            customEmojiCache.set(emojiId, promise);
+        }
+        return customEmojiCache.get(emojiId);
+    };
+
+    const renderCustomEmoji = (target, emojiData) => {
+        stopCustomEmojiAnimation(target);
+        target.innerHTML = '';
+        if (!emojiData) {
+            target.textContent = target.dataset.emojiFallback || '💎';
+            return;
+        }
+        if (emojiData.kind === 'webp') {
+            const img = document.createElement('img');
+            img.src = emojiData.url;
+            img.alt = '';
+            target.appendChild(img);
+        } else if (emojiData.kind === 'webm') {
+            const video = document.createElement('video');
+            video.src = emojiData.url;
+            video.muted = true;
+            video.autoplay = isCustomEmojiVisible(target);
+            video.loop = true;
+            video.playsInline = true;
+            target.appendChild(video);
+        } else if (emojiData.kind === 'tgs') {
+            if (!emojiData.animation) emojiData.animation = JSON.parse(emojiData.json);
+            const animation = window.lottie.loadAnimation({
+                container: target,
+                renderer: 'svg',
+                loop: true,
+                autoplay: isCustomEmojiVisible(target),
+                animationData: emojiData.animation
+            });
+            customEmojiAnimations.set(target, animation);
+            if (customEmojiObserver) customEmojiObserver.observe(target);
+        }
+    };
+
+    const hydrateCustomEmojis = root => {
+        if (!root) return;
+        root.querySelectorAll('[data-emoji-id]').forEach(target => {
+            if (target.dataset.emojiLoaded) return;
+            target.dataset.emojiLoaded = '1';
+            const emojiId = target.dataset.emojiId;
+            if (!emojiId) return;
+            fetchCustomEmoji(emojiId).then(emojiData => {
+                if (target.isConnected) renderCustomEmoji(target, emojiData);
+            });
+        });
+    };
+
+    const appendVisualNode = (source, target) => {
+        if (source.nodeType === Node.TEXT_NODE) {
+            target.appendChild(document.createTextNode(source.nodeValue || ''));
+            return;
+        }
+        if (source.nodeType !== Node.ELEMENT_NODE) return;
+        if (source.tagName === 'BR') {
+            target.appendChild(document.createElement('br'));
+            return;
+        }
+        if (source.tagName === 'TG-EMOJI') {
+            const emojiId = String(source.getAttribute('emoji-id') || '').replace(/\D/g, '');
+            if (emojiId) {
+                const emoji = document.createElement('span');
+                emoji.className = 'notification-visual-emoji';
+                emoji.dataset.emojiId = emojiId;
+                emoji.dataset.emojiFallback = source.textContent || '💎';
+                emoji.contentEditable = 'false';
+                emoji.textContent = emoji.dataset.emojiFallback;
+                target.appendChild(emoji);
+                return;
+            }
+        }
+        const tagMap = {STRONG: 'b', EM: 'i', STRIKE: 's', INS: 'u', DEL: 's', P: 'div', DIV: 'div'};
+        const allowedTags = new Set(['B', 'I', 'U', 'S', 'CODE', 'PRE', 'BLOCKQUOTE', 'A', 'STRONG', 'EM', 'STRIKE', 'INS', 'DEL', 'P', 'DIV']);
+        let destination = target;
+        if (allowedTags.has(source.tagName)) {
+            const element = document.createElement(tagMap[source.tagName] || source.tagName.toLowerCase());
+            if (source.tagName === 'A') {
+                const href = source.getAttribute('href') || '';
+                if (/^(https?:\/\/|tg:\/\/)/i.test(href)) element.href = href;
+                element.rel = 'noopener noreferrer';
+            }
+            target.appendChild(element);
+            destination = element;
+        } else if (source.tagName === 'TG-SPOILER' || (source.tagName === 'SPAN' && source.getAttribute('class') === 'tg-spoiler')) {
+            const spoiler = document.createElement('span');
+            spoiler.dataset.telegramTag = 'tg-spoiler';
+            spoiler.className = 'notification-visual-spoiler';
+            target.appendChild(spoiler);
+            destination = spoiler;
+        }
+        source.childNodes.forEach(child => appendVisualNode(child, destination));
+    };
+
+    const serializeVisualNode = source => {
+        if (source.nodeType === Node.TEXT_NODE) return escapeVisualText(source.nodeValue);
+        if (source.nodeType !== Node.ELEMENT_NODE) return '';
+        if (source.tagName === 'BR') return '\n';
+        if (source.tagName === 'IMG' && source.classList.contains('emoji')) return escapeVisualText(source.getAttribute('alt') || '');
+        if (source.dataset && source.dataset.emojiId) {
+            const emojiId = String(source.dataset.emojiId).replace(/\D/g, '');
+            const fallback = escapeVisualText(source.dataset.emojiFallback || '💎');
+            return emojiId ? `<tg-emoji emoji-id="${emojiId}">${fallback}</tg-emoji>` : fallback;
+        }
+        const content = Array.from(source.childNodes).map(serializeVisualNode).join('');
+        if (!content) return '';
+        const tag = source.tagName;
+        if (tag === 'B' || tag === 'STRONG') return `<b>${content}</b>`;
+        if (tag === 'I' || tag === 'EM') return `<i>${content}</i>`;
+        if (tag === 'U' || tag === 'INS') return `<u>${content}</u>`;
+        if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') return `<s>${content}</s>`;
+        if (tag === 'CODE') return `<code>${content}</code>`;
+        if (tag === 'PRE') return `<pre>${content}</pre>`;
+        if (tag === 'BLOCKQUOTE') return `<blockquote>${content}</blockquote>`;
+        if (tag === 'A') {
+            const href = source.getAttribute('href') || '';
+            if (!/^(https?:\/\/|tg:\/\/)/i.test(href)) return content;
+            return `<a href="${escapeVisualText(href).replace(/"/g, '&quot;')}">${content}</a>`;
+        }
+        if (source.dataset && source.dataset.telegramTag === 'tg-spoiler') return `<tg-spoiler>${content}</tg-spoiler>`;
+        if (tag === 'DIV' || tag === 'P') return `${content}\n`;
+        return content;
+    };
+
+    const renderVisual = panel => {
+        const editor = visualEditor(panel);
+        releaseCustomEmojiAnimations(editor);
+        editor.innerHTML = '';
+        if (messageInput(panel).value) {
+            const parsed = new DOMParser().parseFromString(messageInput(panel).value, 'text/html');
+            parsed.body.childNodes.forEach(node => appendVisualNode(node, editor));
+        }
+        hydrateCustomEmojis(editor);
+    };
+
+    const syncRawFromVisual = panel => {
+        messageInput(panel).value = Array.from(visualEditor(panel).childNodes).map(serializeVisualNode).join('').replace(/\n$/, '');
+    };
+
+    const setVisualMode = (panel, enabled) => {
+        if (!enabled) syncRawFromVisual(panel);
+        previewToggle(panel).checked = enabled;
+        messageInput(panel).classList.toggle('hidden', enabled);
+        visualEditor(panel).classList.toggle('hidden', !enabled);
+        if (enabled) renderVisual(panel);
+        else releaseCustomEmojiAnimations(visualEditor(panel));
+    };
+
+    const getVisualRange = panel => {
+        const editor = visualEditor(panel);
+        editor.focus();
+        const selection = window.getSelection();
+        if (selection.rangeCount) {
+            const range = selection.getRangeAt(0);
+            if (editor.contains(range.commonAncestorContainer)) return range;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        return range;
+    };
+
+    const setVisualRange = (panel, range) => {
+        visualEditor(panel).focus();
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    };
+
+    const collapseAfter = node => {
+        const nextRange = document.createRange();
+        nextRange.setStartAfter(node);
+        nextRange.collapse(true);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(nextRange);
+    };
+
+    const wrapVisualRange = (range, tag, href = '') => {
+        const element = document.createElement(tag === 'tg-spoiler' ? 'span' : tag);
+        if (tag === 'tg-spoiler') {
+            element.dataset.telegramTag = 'tg-spoiler';
+            element.className = 'notification-visual-spoiler';
+        }
+        if (tag === 'a') element.href = href;
+        const content = range.extractContents();
+        if (content.textContent) element.appendChild(content);
+        else element.textContent = tag === 'a' && href ? href : '\u200b';
+        range.insertNode(element);
+        const selectedRange = document.createRange();
+        selectedRange.selectNodeContents(element);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(selectedRange);
+    };
+
+    const applyVisualFormatting = (panel, tag) => {
+        visualEditor(panel).focus();
+        document.execCommand('styleWithCSS', false, false);
+        const commands = {b: 'bold', i: 'italic', u: 'underline', s: 'strikeThrough'};
+        if (commands[tag]) {
+            document.execCommand(commands[tag], false, null);
+        } else if (tag === 'pre' || tag === 'blockquote') {
+            document.execCommand('formatBlock', false, tag);
+        } else {
+            wrapVisualRange(getVisualRange(panel), tag, tag === 'a' ? 'https://example.com' : '');
+        }
+        syncRawFromVisual(panel);
+    };
+
+    document.querySelectorAll('[data-message-preview]').forEach(input => {
+        input.addEventListener('change', () => setVisualMode(input.closest('[data-event-panel]'), input.checked));
+    });
+
+    eventPanels.forEach(panel => {
+        visualEditor(panel).addEventListener('input', () => syncRawFromVisual(panel));
+        visualEditor(panel).addEventListener('paste', event => {
+            event.preventDefault();
+            document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+            syncRawFromVisual(panel);
+        });
+        setVisualMode(panel, true);
+    });
+
+    document.querySelectorAll('[data-html-tag], [data-variable]').forEach(button => {
+        button.addEventListener('mousedown', event => {
+            if (visualMode(button.closest('[data-event-panel]'))) event.preventDefault();
+        });
+    });
+
     document.querySelectorAll('[data-html-tag]').forEach(button => {
         button.addEventListener('click', () => {
             const panel = button.closest('[data-event-panel]');
             const textarea = panel.querySelector('[data-message]');
             const tag = button.dataset.htmlTag;
+            if (tag === 'tg-emoji' && visualMode(panel)) {
+                window.notificationInsertion = {panel, range: getVisualRange(panel), visual: true};
+                window.openModal('notification-emoji-modal');
+                setTimeout(() => document.getElementById('notification-emoji-id').focus(), 50);
+                return;
+            }
+            if (visualMode(panel)) {
+                applyVisualFormatting(panel, tag);
+                return;
+            }
             if (tag === 'tg-emoji') {
-                window.notificationInsertion = {textarea, start: textarea.selectionStart, end: textarea.selectionEnd};
+                window.notificationInsertion = {textarea, start: textarea.selectionStart, end: textarea.selectionEnd, visual: false};
                 window.openModal('notification-emoji-modal');
                 setTimeout(() => document.getElementById('notification-emoji-id').focus(), 50);
                 return;
@@ -419,7 +891,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-variable]').forEach(button => {
         button.addEventListener('click', () => {
-            const textarea = button.closest('[data-event-panel]').querySelector('[data-message]');
+            const panel = button.closest('[data-event-panel]');
+            if (visualMode(panel)) {
+                const range = getVisualRange(panel);
+                range.deleteContents();
+                const node = document.createTextNode(button.dataset.variable);
+                range.insertNode(node);
+                collapseAfter(node);
+                syncRawFromVisual(panel);
+                return;
+            }
+            const textarea = panel.querySelector('[data-message]');
             textarea.setRangeText(button.dataset.variable, textarea.selectionStart, textarea.selectionEnd, 'end');
             textarea.focus();
         });
@@ -439,6 +921,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             textarea.value = standard;
+            if (visualMode(panel)) renderVisual(panel);
             textarea.dispatchEvent(new Event('input', {bubbles: true}));
             notify('success', 'Текст возвращён к стандартному');
         });
@@ -453,6 +936,25 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!insertion) return;
+        if (insertion.visual) {
+            const range = insertion.range;
+            setVisualRange(insertion.panel, range);
+            const content = range.toString() || fallback;
+            range.deleteContents();
+            const emoji = document.createElement('span');
+            emoji.className = 'notification-visual-emoji';
+            emoji.dataset.emojiId = id;
+            emoji.dataset.emojiFallback = content;
+            emoji.contentEditable = 'false';
+            emoji.textContent = content;
+            range.insertNode(emoji);
+            collapseAfter(emoji);
+            hydrateCustomEmojis(visualEditor(insertion.panel));
+            syncRawFromVisual(insertion.panel);
+            window.closeModal('notification-emoji-modal');
+            document.getElementById('notification-emoji-id').value = '';
+            return;
+        }
         const content = insertion.textarea.value.slice(insertion.start, insertion.end) || fallback;
         insertion.textarea.setRangeText(`<tg-emoji emoji-id="${id}">${content}</tg-emoji>`, insertion.start, insertion.end, 'end');
         insertion.textarea.focus();
@@ -463,22 +965,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const readSchedule = (panel, field) => {
         const group = panel.querySelector(`[data-schedule-field="${field}"]`);
         const amount = Number(group.querySelector('[data-schedule-value]').value);
-        const multiplier = Number(group.querySelector('[data-schedule-unit]').value);
+        const unitSelect = group.querySelector('[data-schedule-unit]');
+        const multiplier = unitSelect ? Number(unitSelect.value) : 1;
         return Number.isFinite(amount) ? Math.round(amount * multiplier) : Number.NaN;
     };
 
     const collectConfig = type => {
         const panel = getPanel(type);
-        const schedule = type === 'expiry' ? {
-            start_before_minutes: readSchedule(panel, 'start_before_minutes'),
-            repeat_interval_minutes: readSchedule(panel, 'repeat_interval_minutes'),
-            stop_before_minutes: readSchedule(panel, 'stop_before_minutes')
-        } : {
-            start_delay_minutes: readSchedule(panel, 'start_delay_minutes'),
-            repeat_interval_minutes: readSchedule(panel, 'repeat_interval_minutes'),
-            active_duration_minutes: readSchedule(panel, 'active_duration_minutes')
-        };
-        return {
+        if (visualMode(panel)) syncRawFromVisual(panel);
+        let schedule;
+        if (type === 'expiry') {
+            schedule = {
+                start_before_minutes: readSchedule(panel, 'start_before_minutes'),
+                repeat_interval_minutes: readSchedule(panel, 'repeat_interval_minutes'),
+                stop_before_minutes: readSchedule(panel, 'stop_before_minutes')
+            };
+        } else if (type === 'winback') {
+            schedule = {
+                inactive_months: readSchedule(panel, 'inactive_months'),
+                repeat_interval_minutes: readSchedule(panel, 'repeat_interval_minutes'),
+                active_duration_minutes: readSchedule(panel, 'active_duration_minutes')
+            };
+        } else {
+            schedule = {
+                start_delay_minutes: readSchedule(panel, 'start_delay_minutes'),
+                repeat_interval_minutes: readSchedule(panel, 'repeat_interval_minutes'),
+                active_duration_minutes: readSchedule(panel, 'active_duration_minutes')
+            };
+        }
+        const config = {
             enabled: panel.querySelector('[data-enabled]').checked,
             ...schedule,
             text: panel.querySelector('[data-message]').value.trim(),
@@ -490,6 +1005,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 emoji_id: row.querySelector('[data-button-emoji]').value.trim()
             }))
         };
+        if (type === 'winback') {
+            config.promo_discount_percent = Number(panel.querySelector('[data-promo-discount]').value);
+            config.promo_valid_days = Number(panel.querySelector('[data-promo-days]').value);
+        }
+        return config;
     };
 
     const plural = (value, forms) => {
@@ -521,9 +1041,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateChoiceSummary = type => {
         const config = collectConfig(type);
         const choice = document.querySelector(`[data-select-notification="${type}"]`);
-        const summary = type === 'expiry'
-            ? `за ${formatMinutes(config.start_before_minutes)} до конца → повтор ${formatMinutes(config.repeat_interval_minutes)} → стоп ${config.stop_before_minutes === 0 ? 'в момент окончания' : formatMinutes(config.stop_before_minutes)}`
-            : `${formatMinutes(config.start_delay_minutes)} → повтор ${formatMinutes(config.repeat_interval_minutes)} → стоп через ${formatMinutes(config.active_duration_minutes)}`;
+        let summary;
+        if (type === 'expiry') {
+            summary = `за ${formatMinutes(config.start_before_minutes)} до конца → повтор ${formatMinutes(config.repeat_interval_minutes)} → стоп ${config.stop_before_minutes === 0 ? 'в момент окончания' : formatMinutes(config.stop_before_minutes)}`;
+        } else if (type === 'winback') {
+            const months = Number.isSafeInteger(config.inactive_months) ? config.inactive_months : 0;
+            summary = `не покупает ${months} ${plural(months, ['месяц', 'месяца', 'месяцев'])} → повтор ${formatMinutes(config.repeat_interval_minutes)} → стоп через ${formatMinutes(config.active_duration_minutes)}`;
+        } else {
+            summary = `${formatMinutes(config.start_delay_minutes)} → повтор ${formatMinutes(config.repeat_interval_minutes)} → стоп через ${formatMinutes(config.active_duration_minutes)}`;
+        }
         choice.querySelector('[data-choice-schedule]').textContent = summary;
         choice.querySelector('[data-choice-schedule]').title = summary;
         const status = choice.querySelector('[data-choice-status]');
@@ -561,6 +1087,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (config.start_before_minutes < 1 || config.start_before_minutes > 5256000) throw new Error('Начало серии должно быть от 1 минуты до 10 лет до окончания');
             if (config.stop_before_minutes < 0 || config.stop_before_minutes >= config.start_before_minutes) throw new Error('Остановка должна быть раньше начала серии и не меньше нуля');
             if (config.repeat_interval_minutes < 1 || config.repeat_interval_minutes > 5256000) throw new Error('Интервал повторения должен быть от 1 минуты до 10 лет');
+        } else if (type === 'winback') {
+            const values = [config.inactive_months, config.repeat_interval_minutes, config.active_duration_minutes];
+            if (values.some(value => !Number.isSafeInteger(value))) throw new Error('Проверьте числовые поля расписания');
+            if (config.inactive_months < 1 || config.inactive_months > 36) throw new Error('Порог «не покупает» должен быть от 1 до 36 месяцев');
+            if (config.repeat_interval_minutes < 1 || config.repeat_interval_minutes > 5256000) throw new Error('Интервал повторения должен быть от 1 минуты до 10 лет');
+            if (config.active_duration_minutes < 1 || config.active_duration_minutes > 5256000) throw new Error('Общий срок должен быть от 1 минуты до 10 лет');
+            if (!Number.isSafeInteger(config.promo_discount_percent) || config.promo_discount_percent < 1 || config.promo_discount_percent > 90) throw new Error('Скидка промокода должна быть от 1 до 90%');
+            if (!Number.isSafeInteger(config.promo_valid_days) || config.promo_valid_days < 1 || config.promo_valid_days > 365) throw new Error('Срок действия промокода должен быть от 1 до 365 дней');
         } else {
             const values = [config.start_delay_minutes, config.repeat_interval_minutes, config.active_duration_minutes];
             if (values.some(value => !Number.isSafeInteger(value))) throw new Error('Проверьте числовые поля расписания');
@@ -577,8 +1111,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const apiRequest = async (url, payload) => {
-        const response = await fetch(url, {
+    const requestJson = async (url, payload) => {
+        const response = await fetch(url, payload === undefined ? {headers: {'X-CSRFToken': window.getCsrfToken()}} : {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrfToken()},
             body: JSON.stringify(payload)
@@ -588,7 +1122,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return data;
     };
 
-    const withBusy = async (button, action) => {
+    const withBusy = async (button, action, finalize) => {
         if (button.disabled) return;
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
@@ -599,21 +1133,18 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             button.disabled = false;
             button.removeAttribute('aria-busy');
+            if (finalize) finalize();
         }
     };
 
     document.querySelectorAll('[data-save-all]').forEach(button => {
         button.addEventListener('click', () => {
             withBusy(button, async () => {
-                const config = {trial: collectConfig('trial'), unpaid: collectConfig('unpaid'), expiry: collectConfig('expiry')};
-                validateConfig(config.trial, 'trial');
-                validateConfig(config.unpaid, 'unpaid');
-                validateConfig(config.expiry, 'expiry');
-                const result = await apiRequest('{{ url_for("notification_settings_save") }}', config);
+                const config = Object.fromEntries(eventTypes.map(type => [type, collectConfig(type)]));
+                eventTypes.forEach(type => validateConfig(config[type], type));
+                const result = await requestJson('{{ url_for("notification_settings_save") }}', config);
                 window.notificationInitialConfig = result.config;
-                updateChoiceSummary('trial');
-                updateChoiceSummary('unpaid');
-                updateChoiceSummary('expiry');
+                eventTypes.forEach(updateChoiceSummary);
                 notify('success', result.message);
             });
         });
@@ -625,16 +1156,100 @@ document.addEventListener('DOMContentLoaded', () => {
                 const type = button.dataset.preview;
                 const config = collectConfig(type);
                 validateConfig(config, type);
-                const result = await apiRequest('{{ url_for("notification_preview") }}', {event_type: type, config});
+                const result = await requestJson('{{ url_for("notification_preview") }}', {event_type: type, config});
                 notify('success', result.message);
             });
         });
     });
 
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[character]));
+
+    const historyBody = document.getElementById('notification-history-body');
+    const historyState = {page: {{ history.page }}, pages: {{ history.pages }}};
+    const historyEventNames = {trial: 'Пробный период', unpaid: 'Неоплаченный счёт', expiry: 'Окончание подписки', winback: 'Ушедшие клиенты'};
+
+    const historyStatusBadge = status => {
+        if (status === 'sent') return '<span class="rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-1.5 py-0.5 text-[10px] text-emerald-300">Отправлено</span>';
+        if (status === 'failed') return '<span class="rounded-full border border-rose-400/20 bg-rose-400/[0.06] px-1.5 py-0.5 text-[10px] text-rose-300">Ошибка</span>';
+        if (status === 'blocked') return '<span class="rounded-full border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-white/45">Бот заблокирован</span>';
+        return '<span class="rounded-full border border-amber-400/20 bg-amber-400/[0.06] px-1.5 py-0.5 text-[10px] text-amber-300">В процессе</span>';
+    };
+
+    const renderHistoryRows = data => {
+        historyState.page = data.page;
+        historyState.pages = data.pages;
+        document.getElementById('notification-history-total').textContent = data.total;
+        document.getElementById('notification-history-page').textContent = data.page;
+        document.getElementById('notification-history-pages').textContent = data.pages;
+        document.getElementById('notification-history-prev').disabled = data.page <= 1;
+        document.getElementById('notification-history-next').disabled = data.page >= data.pages;
+        if (!data.rows.length) {
+            historyBody.innerHTML = '<tr><td colspan="7" class="px-3 py-10 text-center"><i data-lucide="inbox" class="mx-auto mb-2 h-6 w-6 text-white/20" aria-hidden="true"></i><p class="text-[11px] text-white/35">Отправок пока не было</p></td></tr>';
+        } else {
+            historyBody.innerHTML = data.rows.map(row => `
+                <tr class="border-b border-white/[0.04] text-[11px] last:border-0">
+                    <td class="px-3 py-2 text-white/70">${escapeHtml(historyEventNames[row.event_type] || row.event_type)}</td>
+                    <td class="px-3 py-2"><span class="text-white">${escapeHtml(row.username ? '@' + row.username : (row.first_name || 'Пользователь'))}</span><span class="ml-1.5 font-mono text-[10px] text-white/30">${escapeHtml(row.user_id)}</span></td>
+                    <td class="max-w-[180px] truncate px-3 py-2 font-mono text-[10px] text-white/40" title="${escapeHtml(row.reference_key || row.target_key)}">${escapeHtml(row.reference_key || row.target_key)}</td>
+                    <td class="px-3 py-2">${historyStatusBadge(row.status)}</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-white/40">${escapeHtml(row.scheduled_for ? row.scheduled_for.replace('T', ' ').slice(0, 19) : 'Предыдущая версия')}</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-white/40">${escapeHtml((row.sent_at || row.created_at || '').replace('T', ' ').slice(0, 19))}</td>
+                    <td class="max-w-[220px] truncate px-3 py-2 text-[10px] text-white/35" title="${escapeHtml(row.error || '')}">${escapeHtml(row.error || '—')}</td>
+                </tr>`).join('');
+        }
+        refreshIcons(historyBody);
+    };
+
+    const loadHistory = async (page = historyState.page) => {
+        renderHistoryRows(await requestJson(`{{ url_for("notification_history_list") }}?page=${page}`));
+    };
+
+    const historyDaysInput = document.getElementById('notification-history-days');
+    const historyDaysKey = 'notificationHistoryDays';
+    const readHistoryDays = () => {
+        const value = Number(historyDaysInput.value);
+        return Number.isInteger(value) && value >= 1 && value <= 365 ? value : null;
+    };
+    const storedHistoryDays = Number(localStorage.getItem(historyDaysKey));
+    if (Number.isInteger(storedHistoryDays) && storedHistoryDays >= 1 && storedHistoryDays <= 365) historyDaysInput.value = storedHistoryDays;
+    historyDaysInput.addEventListener('change', () => {
+        const value = readHistoryDays();
+        if (value) localStorage.setItem(historyDaysKey, String(value));
+    });
+
+    const updateHistoryNav = () => {
+        document.getElementById('notification-history-prev').disabled = historyState.page <= 1;
+        document.getElementById('notification-history-next').disabled = historyState.page >= historyState.pages;
+    };
+
+    document.getElementById('notification-history-prev').addEventListener('click', () => {
+        withBusy(document.getElementById('notification-history-prev'), () => loadHistory(historyState.page - 1), updateHistoryNav);
+    });
+    document.getElementById('notification-history-next').addEventListener('click', () => {
+        withBusy(document.getElementById('notification-history-next'), () => loadHistory(historyState.page + 1), updateHistoryNav);
+    });
+
+    document.getElementById('notification-history-clear').addEventListener('click', () => {
+        const days = readHistoryDays();
+        if (!days) {
+            notify('warning', 'Укажите срок хранения от 1 до 365 дней');
+            return;
+        }
+        withBusy(document.getElementById('notification-history-clear'), async () => {
+            const confirmed = await window.showCustomConfirm(`Будут удалены все записи старше ${days} дн. Журнал за последние ${days} дней останется. Действие необратимо.`, 'Очистить журнал отправок?');
+            if (!confirmed) return;
+            const result = await requestJson('{{ url_for("notification_history_clear") }}', {days});
+            localStorage.setItem(historyDaysKey, String(days));
+            notify('success', result.message);
+            document.getElementById('notification-stat-sent').textContent = result.stats.sent;
+            document.getElementById('notification-stat-failed').textContent = result.stats.failed;
+            await loadHistory(1);
+        });
+    });
+
     updateActiveCount();
-    updateChoiceSummary('trial');
-    updateChoiceSummary('unpaid');
-    updateChoiceSummary('expiry');
+    updateHistoryNav();
+    eventTypes.forEach(updateChoiceSummary);
     selectNotification(selectedEvent);
     activateMainTab('catalog');
     refreshIcons(document.body);

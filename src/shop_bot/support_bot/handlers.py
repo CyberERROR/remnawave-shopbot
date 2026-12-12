@@ -4,7 +4,6 @@ from pathlib import Path
 import uuid
 from aiogram import Bot, Router, F, types, html
 from aiogram.types import FSInputFile
-import os
 import time
 from datetime import datetime, timedelta, timezone
 from aiogram.filters import CommandStart
@@ -32,7 +31,7 @@ from shop_bot.data_manager.remnawave_repository import (
     ban_user,
     unban_user,
 )
-from shop_bot.data_manager.database import DB_FILE
+from shop_bot.support_bot.media_store import get_media_root
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +158,7 @@ def get_support_router() -> Router:
             return None
 
         media, media_type, extension = media_info
-        media_root = Path(os.environ.get("SHOPBOT_SUPPORT_MEDIA_DIR", DB_FILE.parent / "support_media"))
+        media_root = get_media_root()
         relative_path = Path(str(ticket_id)) / f"{uuid.uuid4().hex}{extension.lower()}"
         destination = media_root / relative_path
         try:

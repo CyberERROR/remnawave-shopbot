@@ -14,6 +14,31 @@
         {% endif %}
         <div class="{% if m.sender == 'admin' %}ml-auto rounded-2xl rounded-tr-sm border border-primary/20 bg-primary/[0.08]{% else %}rounded-2xl rounded-tl-sm border border-white/[0.08] bg-white/[0.05]{% endif %} p-3.5">
             <p class="{% if m.sender == 'admin' %}text-left{% endif %} text-sm font-medium leading-relaxed text-white{% if m.sender == 'admin' %}{% else %}/90{% endif %} whitespace-pre-wrap">{{ m.content }}</p>
+            {% if m.attachment %}
+                {% if m.attachment.exists %}
+                    {% if m.attachment.kind == 'image' %}
+                    <a href="{{ m.attachment.url }}" target="_blank" rel="noopener noreferrer" class="mt-2 block overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
+                        <img src="{{ m.attachment.url }}" alt="{{ m.attachment.file_name }}" loading="lazy" class="max-h-64 w-full object-contain">
+                    </a>
+                    {% elif m.attachment.kind == 'video' %}
+                    <video controls preload="metadata" class="mt-2 max-h-64 w-full rounded-xl border border-white/[0.08] bg-black/30">
+                        <source src="{{ m.attachment.url }}">
+                    </video>
+                    {% elif m.attachment.kind == 'audio' %}
+                    <audio controls preload="none" src="{{ m.attachment.url }}" class="mt-2 w-full"></audio>
+                    {% else %}
+                    <a href="{{ m.attachment.url }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex max-w-full items-center gap-2 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-[11px] font-medium text-white/70 transition-colors duration-150 hover:bg-black/40 hover:text-white">
+                        <i data-lucide="paperclip" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+                        <span class="truncate">{{ m.attachment.file_name }}</span>
+                    </a>
+                    {% endif %}
+                {% else %}
+                <span class="mt-2 inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-black/20 px-3 py-2 text-[11px] font-medium text-white/40">
+                    <i data-lucide="clock-3" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+                    Вложение удалено по сроку хранения
+                </span>
+                {% endif %}
+            {% endif %}
         </div>
         <div class="flex items-center {% if m.sender == 'admin' %}justify-end{% endif %} gap-1">
             <p class="msg-rel-time font-mono text-[10px] font-medium tabular-nums text-white/40" data-timestamp="{{ m.updated_at or m.created_at }}">{{ (m.updated_at or m.created_at or "").split(' ')[1][:5] }}</p>
@@ -43,6 +68,12 @@
                         {% if ticket.status == 'open' %}Открыт{% else %}Закрыт{% endif %}
                     </span>
                     <span class="font-mono text-[10px] font-medium text-white/40">#{{ ticket.ticket_id }}</span>
+                    {% if ticket.ai_handoff and ticket.status == 'open' %}
+                    <span class="inline-flex items-center gap-1 rounded-full border border-rose-400/25 bg-rose-400/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300" title="ИИ не смог помочь — вопрос передан оператору">
+                        <i data-lucide="headset" class="h-3 w-3" aria-hidden="true"></i>
+                        Нужен оператор
+                    </span>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -69,17 +100,18 @@
 <div class="shrink-0 space-y-3 border-t border-white/[0.08] bg-black/20 p-4">
     <form id="replyForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <textarea name="message" id="chat-message-input" placeholder="Напишите ответ пользователю..." rows="3" class="w-full resize-none rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-medium leading-relaxed text-white placeholder:text-white/50 outline-none transition-all focus:ring-1 focus:ring-primary/30" {% if ticket.status=='closed' %}disabled{% endif %}></textarea>
+        <textarea name="message" id="chat-message-input" placeholder="Напишите ответ пользователю..." rows="3" class="w-full resize-none rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-medium leading-relaxed text-white placeholder:text-white/50 outline-none transition-all focus:ring-1 focus:ring-primary/30"></textarea>
         <div class="mt-2 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
                 <button type="button" class="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-white/60 transition-all hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="Прикрепить файл">
                     <i data-lucide="paperclip" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
                 <button type="button" onclick="generateGeminiResponseInPanel('{{ ticket.ticket_id }}', event)" class="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-400/10 text-amber-300 transition-all hover:bg-amber-400 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60" title="Генерация ответа AI">
                     <i data-lucide="sparkles" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
+                <div class="min-w-0" data-ai-model-picker></div>
             </div>
-            <button type="submit" class="flex h-8 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-4 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" {% if ticket.status=='closed' %}disabled{% endif %}>
+            <button type="submit" class="flex h-8 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-4 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
                 <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i>
                 Отправить
             </button>
@@ -125,17 +157,18 @@
     <div class="shrink-0 space-y-3 border-t border-white/[0.08] bg-black/20 p-4">
         <form id="replyForm" method="post" onsubmit="handleReplySubmit(event)">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <textarea name="message" id="replyTextarea" placeholder="Напишите ответ пользователю..." rows="3" class="w-full resize-none rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-medium leading-relaxed text-white placeholder:text-white/50 outline-none transition-all focus:ring-1 focus:ring-primary/30" {% if ticket.status=='closed' %}disabled{% endif %}></textarea>
+            <textarea name="message" id="replyTextarea" placeholder="Напишите ответ пользователю..." rows="3" class="w-full resize-none rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-medium leading-relaxed text-white placeholder:text-white/50 outline-none transition-all focus:ring-1 focus:ring-primary/30"></textarea>
             <div class="mt-2 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
+                <div class="flex min-w-0 items-center gap-2">
                     <button type="button" class="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-white/60 transition-all hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="Прикрепить файл">
                         <i data-lucide="paperclip" class="h-4 w-4" aria-hidden="true"></i>
                     </button>
                     <button type="button" onclick="generateGeminiResponse(event)" class="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-400/10 text-amber-300 transition-all hover:bg-amber-400 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60" title="Генерация ответа AI">
                         <i data-lucide="sparkles" class="h-4 w-4" aria-hidden="true"></i>
                     </button>
+                    <div class="min-w-0" data-ai-model-picker></div>
                 </div>
-                <button type="submit" name="t_action" value="reply" class="flex h-8 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-4 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" {% if ticket.status=='closed' %}disabled{% endif %}>
+                <button type="submit" name="t_action" value="reply" class="flex h-8 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-4 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
                     <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i>
                     Отправить
                 </button>
@@ -152,7 +185,18 @@
         <div class="p-2">
             <form method="post" class="m-0">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <button type="submit" name="t_action" value="{{ 'close' if ticket.status == 'open' else 'open' }}" class="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-all hover:bg-white/[0.06]">
+                {% if ticket.status == 'open' %}
+                <input type="hidden" name="notify_user" id="mobileTicketNotifyValue" value="1" />
+                <label class="flex cursor-pointer items-center gap-3 rounded-xl p-3 transition-colors duration-150 hover:bg-white/[0.04]">
+                    <input type="checkbox" checked class="peer sr-only" onchange="document.getElementById('mobileTicketNotifyValue').value = this.checked ? '1' : '0'">
+                    <span class="relative h-5 w-9 shrink-0 rounded-full bg-white/10 transition-colors duration-200 peer-checked:bg-emerald-400/70 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:duration-200 peer-checked:after:translate-x-4"></span>
+                    <span class="min-w-0">
+                        <span class="block text-xs font-semibold text-white">Уведомить пользователя</span>
+                        <span class="mt-0.5 block text-[11px] leading-4 text-white/50">Клиент получит сообщение о закрытии</span>
+                    </span>
+                </label>
+                {% endif %}
+                <button type="submit" name="t_action" value="{{ 'close' if ticket.status == 'open' else 'open' }}" class="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors duration-150 hover:bg-white/[0.06]">
                     <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-400/10">
                         <i data-lucide="{% if ticket.status == 'open' %}check-circle-2{% else %}rotate-ccw{% endif %}" class="h-4 w-4 text-emerald-300" aria-hidden="true"></i>
                     </div>
@@ -172,12 +216,14 @@
     </div>
 </div>
 
+<script src="{{ url_for('static', filename='js/ai-models.js') }}"></script>
 <script>
 
     document.addEventListener('DOMContentLoaded', () => {
         window.refreshUiIcons();
         loadMessages();
         setInterval(loadMessages, 10000);
+        if (window.AiModels) window.AiModels.boot(document.querySelector('#replyForm [data-ai-model-picker]'));
 
         const tx = document.getElementById('replyTextarea');
         if (tx) {
@@ -269,7 +315,9 @@
             if (d.ok) {
                 tx.value = d.response;
                 tx.focus();
-                if (window.showToast) showToast('success', 'Ответ сгенерирован');
+                if (window.AiModels) window.AiModels.reportLatency(d.model, d.latency_ms);
+                if (d.handoff && window.showToast) showToast('warning', 'ИИ передал обращение оператору');
+                else if (window.showToast) showToast('success', 'Ответ сгенерирован');
             } else {
                 if (window.showToast) showToast('danger', d.error || 'Ошибка генерации');
             }

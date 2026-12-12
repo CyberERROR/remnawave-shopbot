@@ -69,11 +69,18 @@
                         {% endfor %}
                     </div>
                 </div>
-                <div class="flex-1 space-y-1 overflow-y-auto p-2" id="tickets-list" data-fetch-url="{{ url_for('support_table_partial', status=filter_status, page=current_page) }}">
-                    <div class="flex flex-col items-center justify-center py-20 opacity-20">
-                        <div class="mb-2 h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-white/40">Загрузка обращений...</span>
+                <div class="min-h-0 flex-1 overflow-y-auto" id="tickets-scroll">
+                    <div class="space-y-2 p-2" id="tickets-list" data-fetch-url="{{ url_for('support_table_partial', status=filter_status, page=current_page) }}">
+                        <div class="flex flex-col items-center justify-center py-20 opacity-20">
+                            <div class="mb-2 h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-white/40">Загрузка обращений...</span>
+                        </div>
                     </div>
+                    <div class="hidden items-center justify-center gap-2 px-3 pb-3 pt-1" id="tickets-loader">
+                        <span class="h-3.5 w-3.5 animate-spin rounded-full border-b border-primary"></span>
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-white/35">Загрузка</span>
+                    </div>
+                    <div class="hidden px-3 pb-3 pt-1 text-center text-[10px] font-semibold uppercase tracking-widest text-white/25" id="tickets-end">Все обращения загружены</div>
                 </div>
             </div>
         </div>
@@ -97,7 +104,21 @@
             <div class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"><i data-lucide="circle-check" class="h-4 w-4" aria-hidden="true"></i></span><div><h3 class="text-sm font-semibold text-white">Закрыть обращение</h3><p class="mt-0.5 text-[11px] text-white/50">Завершение тикета <span id="close-ticket-number">#—</span></p></div></div>
             <button onclick="closeCloseTicketModal()" class="flex h-8 w-8 items-center justify-center rounded-lg text-white/45 transition hover:bg-white/[0.06] hover:text-white" aria-label="Закрыть окно"><i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i></button>
         </div>
-        <div class="space-y-5 p-5"><p class="text-sm leading-relaxed text-white/70">Вы уверены, что хотите завершить диалог с пользователем?</p><div class="flex gap-2"><button onclick="closeCloseTicketModal()" type="button" class="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-white/70 transition duration-150 hover:bg-white/[0.07] hover:text-white">Отмена</button><button onclick="confirmCloseTicket()" type="button" class="flex-1 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition duration-150 hover:bg-emerald-400/20">Закрыть обращение</button></div></div>
+        <div class="space-y-5 p-5">
+            <p class="text-sm leading-relaxed text-white/70">Вы уверены, что хотите завершить диалог с пользователем?</p>
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                <input type="checkbox" id="closeTicketNotifyInput" class="peer sr-only" checked>
+                <span class="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-white/10 transition-colors duration-200 peer-checked:bg-emerald-400/70 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:duration-200 peer-checked:after:translate-x-4"></span>
+                <span class="min-w-0">
+                    <span class="block text-xs font-semibold text-white">Уведомить пользователя</span>
+                    <span class="mt-0.5 block text-[11px] leading-4 text-white/50">Клиент получит сообщение о закрытии обращения в боте</span>
+                </span>
+            </label>
+            <div class="flex gap-2">
+                <button onclick="closeCloseTicketModal()" type="button" class="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white">Отмена</button>
+                <button onclick="confirmCloseTicket()" type="button" class="flex-1 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition-colors duration-150 hover:bg-emerald-400/20">Закрыть обращение</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -253,6 +274,18 @@
                         </label>
                     </div>
                 </div>
+                <div class="border-t border-white/[0.08] pt-5">
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Хранение вложений</h4>
+                            <p class="mt-1 text-xs font-medium text-white/50">Фото и видео из обращений хранятся на сервере указанный срок, затем удаляются автоматически</p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <input type="number" id="supportMediaRetentionInput" min="1" max="365" step="1" value="20" class="w-20 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-right text-xs font-medium tabular-nums text-white outline-none transition-all focus:ring-1 focus:ring-primary/30">
+                            <span class="text-xs font-medium text-white/50">дн.</span>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="flex items-center gap-3">
                 <span class="h-px flex-1 bg-white/10"></span>
@@ -285,9 +318,63 @@
                     <datalist id="geminiModelsList"></datalist>
                 </div>
             </div>
+            <div class="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <h4 class="text-sm font-bold text-white">Стиль ответов</h4>
+                        <p class="mt-1 text-xs font-medium leading-relaxed text-white/50">Ассистент видит ваши ответы и решения в других обращениях, а также данные клиента этого чата: ключи, сроки, остаток дней, баланс и платежи — только для чтения. Подарки, компенсации и возмещения он не обещает — это решает оператор.</p>
+                    </div>
+                    <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                        <input type="checkbox" id="supportStyleExamplesInput" class="peer sr-only">
+                        <span class="h-7 w-12 rounded-full bg-white/10 transition-colors peer-checked:bg-primary after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"></span>
+                    </label>
+                </div>
+            </div>
             <div class="space-y-2">
                 <label class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">System Prompt</label>
                 <textarea id="geminiPromptInput" name="gemini_system_prompt" autocomplete="off" class="min-h-[140px] w-full resize-y rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-medium leading-relaxed text-white placeholder:text-white/50 outline-none transition-all focus:ring-1 focus:ring-primary/30" placeholder="Введите системные инструкции для ИИ"></textarea>
+            </div>
+            <div class="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h4 class="text-sm font-bold text-white">Проверка моделей</h4>
+                        <p class="mt-1 text-[11px] font-medium leading-relaxed text-white/50">Один запрос на модель, пауза 0,4 с между моделями. Промт: «Ты работаешь? Если да, ответь только (да)»</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <button type="button" onclick="loadGeminiModels()" class="flex h-8 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white">
+                            <i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            Список
+                        </button>
+                        <button type="button" id="geminiRunTestsBtn" onclick="runGeminiModelTests()" class="flex h-8 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-3 text-[11px] font-semibold text-primary transition-colors duration-150 hover:bg-primary hover:text-black disabled:opacity-50">
+                            <i data-lucide="play" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            Проверить
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-black/20 px-2.5 py-1.5">
+                    <label class="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-white/60">
+                        <input type="checkbox" id="geminiSelectAllModels" checked onchange="toggleAllGeminiModels(this.checked)" class="h-3.5 w-3.5 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/40">
+                        Отметить все
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-1.5 text-[11px] font-medium text-white/50">
+                            Ожидание
+                            <input type="number" id="geminiTestTimeoutInput" min="1" max="120" step="1" value="5" onchange="syncGeminiTimeoutValue()" class="w-12 rounded-lg border border-white/[0.08] bg-black/30 px-1.5 py-0.5 text-right text-[11px] font-medium tabular-nums text-white outline-none transition-colors duration-150 focus:ring-1 focus:ring-primary/30">
+                            с
+                        </label>
+                        <span class="font-mono text-[10px] tabular-nums text-white/40" id="geminiTestsProgress">—</span>
+                    </div>
+                </div>
+                <div class="max-h-[200px] space-y-1 overflow-y-auto" id="geminiModelTestsList">
+                    <p class="px-2 py-6 text-center text-[11px] font-medium text-white/35">Нажмите «Список» или добавьте модель вручную</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="geminiAddModelInput" placeholder="Добавить модель вручную" autocomplete="off" spellcheck="false" class="h-8 min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-black/30 px-3 font-mono text-[11px] font-medium text-white outline-none placeholder:text-white/40 transition-colors duration-150 focus:ring-1 focus:ring-primary/30">
+                    <button type="button" onclick="addGeminiModel()" class="flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[0.07] hover:text-white">
+                        <i data-lucide="plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                        Добавить
+                    </button>
+                </div>
             </div>
             <div class="flex gap-3 pt-2">
                 <button onclick="closeGeminiModal()" type="button" class="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-white/70 transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">Отмена</button>
@@ -305,6 +392,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/ai-models.js') }}"></script>
 <script>
 
     let activeTicketId = null;
@@ -313,26 +401,79 @@
     document.addEventListener('DOMContentLoaded', () => {
         window.refreshUiIcons();
 
-        window.loadTicketsList = async () => {
-            const ticketsList = document.getElementById('tickets-list');
-            if (!ticketsList) return;
+        let ticketsPage = 1;
+        let ticketsTotalPages = 1;
+        let ticketsLoading = false;
 
-            const fetchUrl = new URL(ticketsList.dataset.fetchUrl, location.origin);
-            
+        const ticketsEmptyMarkup = '<div class="flex flex-col items-center justify-center py-20 text-white/40"><i data-lucide="inbox" class="mb-2 h-8 w-8 text-white/25" aria-hidden="true"></i><span class="text-xs">Обращений пока нет</span></div>';
+
+        const syncTicketsPaging = () => {
+            const ticketsList = document.getElementById('tickets-list');
+            const end = document.getElementById('tickets-end');
+            if (!ticketsList) return;
+            const hasCards = !!(ticketsList.querySelector('a[onclick*="openTicketChat"]'));
+            if (end) end.classList.toggle('hidden', !(hasCards && ticketsTotalPages > 1 && ticketsPage >= ticketsTotalPages));
+        };
+
+        const loadTicketsPage = async (page, reset) => {
+            const ticketsList = document.getElementById('tickets-list');
+            if (!ticketsList || ticketsLoading) return;
+            ticketsLoading = true;
+            const isAppend = !reset && page > 1;
+            const loader = document.getElementById('tickets-loader');
+            if (isAppend && loader) loader.classList.remove('hidden');
             try {
+                const fetchUrl = new URL(ticketsList.dataset.fetchUrl, location.origin);
+                fetchUrl.searchParams.set('page', String(page));
                 const res = await fetch(fetchUrl, { headers: { 'Accept': 'application/json' } });
-                if (res.ok) {
-                    const data = await res.json();
-                    ticketsList.innerHTML = data.table_html || '<div class="flex flex-col items-center justify-center py-20 text-white/40"><i data-lucide="inbox" class="mb-2 h-8 w-8 text-white/25"></i><span class="text-xs">Обращений пока нет</span></div>';
-                    window.refreshUiIcons(ticketsList);
-                    filterTicketCards();
+                if (!res.ok) return;
+                const data = await res.json();
+                const holder = document.createElement('div');
+                holder.innerHTML = data.table_html || '';
+                const cards = holder.querySelectorAll('a[onclick*="openTicketChat"]');
+                if (isAppend) {
+                    if (!cards.length) {
+                        ticketsTotalPages = ticketsPage;
+                        return;
+                    }
+                    const fragment = document.createDocumentFragment();
+                    Array.from(holder.children).forEach(node => fragment.appendChild(node));
+                    ticketsList.appendChild(fragment);
+                } else {
+                    ticketsList.innerHTML = cards.length ? holder.innerHTML : ticketsEmptyMarkup;
+                    const scrollBox = document.getElementById('tickets-scroll');
+                    if (scrollBox) scrollBox.scrollTop = 0;
                 }
+                ticketsPage = Number(data.page || page) || page;
+                const totalPages = Number(data.total_pages || 0) || 0;
+                if (totalPages) ticketsTotalPages = totalPages;
+                window.refreshUiIcons(ticketsList);
+                refreshTicketAges(ticketsList);
+                filterTicketCards();
+                syncTicketsPaging();
             } catch (err) {
                 console.error('Ошибка загрузки тикетов:', err);
             } finally {
+                ticketsLoading = false;
                 ticketsList.style.opacity = '1';
+                if (loader) loader.classList.add('hidden');
+                if (isAppend) syncTicketsPaging();
             }
         };
+
+        window.loadTicketsList = async () => {
+            ticketsPage = 1;
+            ticketsTotalPages = 1;
+            await loadTicketsPage(1, true);
+        };
+
+        const ticketsScroll = document.getElementById('tickets-scroll');
+        if (ticketsScroll) ticketsScroll.addEventListener('scroll', () => {
+            if (ticketsLoading || ticketsPage >= ticketsTotalPages) return;
+            if (ticketsScroll.scrollTop + ticketsScroll.clientHeight >= ticketsScroll.scrollHeight - 140) {
+                loadTicketsPage(ticketsPage + 1, false);
+            }
+        }, { passive: true });
 
         const filterTicketCards = () => {
             const ticketsList = document.getElementById('tickets-list');
@@ -400,6 +541,16 @@
         window.loadTicketsList();
         window.addEventListener('popstate', () => location.reload());
 
+        const addModelInput = document.getElementById('geminiAddModelInput');
+        if (addModelInput) {
+            addModelInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    addGeminiModel();
+                }
+            });
+        }
+
         window.loadSupportCounts = async () => {
             try {
                 const res = await fetch("{{ url_for('support_counts_json') }}", { headers: { 'Accept': 'application/json' } });
@@ -428,7 +579,44 @@
         };
         window.loadSupportCounts();
         setInterval(() => { if (!document.hidden) window.loadSupportCounts(); }, 5000);
+        setInterval(() => { if (!document.hidden) refreshTicketAges(); }, 30000);
     });
+
+    function formatTicketAge(dateStr) {
+        if (!dateStr) return '';
+        const parts = String(dateStr).match(/(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2})/);
+        if (!parts) return '';
+        const created = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), Number(parts[4]), Number(parts[5]));
+        const time = created.getTime();
+        if (!Number.isFinite(time)) return '';
+        const diffSeconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+        if (diffSeconds < 60) return diffSeconds + 'с';
+        const totalDays = Math.floor(diffSeconds / 86400);
+        const months = Math.floor(totalDays / 30);
+        if (months >= 1) {
+            const restDays = totalDays - months * 30;
+            return restDays ? months + 'мес ' + restDays + 'д.' : months + 'мес.';
+        }
+        if (totalDays >= 1) {
+            const restHours = Math.floor((diffSeconds % 86400) / 3600);
+            return restHours ? totalDays + 'д ' + restHours + 'ч.' : totalDays + 'д.';
+        }
+        const hours = Math.floor(diffSeconds / 3600);
+        if (hours >= 1) {
+            const restMinutes = Math.floor((diffSeconds % 3600) / 60);
+            return restMinutes ? hours + 'ч ' + restMinutes + 'м' : hours + 'ч';
+        }
+        return Math.floor(diffSeconds / 60) + 'м ' + (diffSeconds % 60) + 'с';
+    }
+
+    function refreshTicketAges(root) {
+        const scope = root || document;
+        scope.querySelectorAll('[data-ticket-age]').forEach(el => {
+            const label = formatTicketAge(el.dataset.ticketAge);
+            const text = label ? '(' + label + ')' : '';
+            if (el.textContent !== text) el.textContent = text;
+        });
+    }
 
     window.openTicketChat = function(ticketId) {
         activeTicketId = ticketId;
@@ -452,6 +640,7 @@
                 const html = await res.text();
                 chatPanel.innerHTML = html;
                 window.refreshUiIcons(chatPanel);
+                initTicketAiPicker(chatPanel);
                 
                 const form = chatPanel.querySelector('#replyForm');
                 if (form) {
@@ -479,6 +668,12 @@
         }
     }
 
+    function initTicketAiPicker(root) {
+        if (!window.AiModels) return;
+        const picker = (root || document).querySelector('[data-ai-model-picker]');
+        if (picker) window.AiModels.boot(picker);
+    }
+
     let ticketPollingInterval = null;
     let ticketMessagesFetching = false;
 
@@ -504,6 +699,7 @@
                 if (!chatPanel) return;
                 chatPanel.innerHTML = html;
                 window.refreshUiIcons(chatPanel);
+                initTicketAiPicker(chatPanel);
                 const form = chatPanel.querySelector('#replyForm');
                 if (form) {
                     form.addEventListener('submit', async (e) => {
@@ -594,7 +790,13 @@
             if (d.ok) {
                 tx.value = d.response;
                 tx.focus();
-                if (window.showToast) showToast('success', 'Ответ сгенерирован');
+                if (window.AiModels) window.AiModels.reportLatency(d.model, d.latency_ms);
+                if (d.handoff) {
+                    if (window.showToast) showToast('warning', 'ИИ передал обращение оператору');
+                    if (window.loadTicketsList) window.loadTicketsList();
+                } else if (window.showToast) {
+                    showToast('success', 'Ответ сгенерирован');
+                }
             } else {
                 if (window.showToast) showToast('danger', d.error || 'Ошибка генерации');
             }
@@ -621,6 +823,8 @@
         const scheduleEnabledInp = document.getElementById('supportScheduleEnabledInput');
         const scheduleStartInp = document.getElementById('supportScheduleStartInput');
         const scheduleEndInp = document.getElementById('supportScheduleEndInput');
+        const mediaRetentionInp = document.getElementById('supportMediaRetentionInput');
+        const styleExamplesInp = document.getElementById('supportStyleExamplesInput');
         const content = document.getElementById('geminiModalContent');
 
         keyInp.value = '';
@@ -640,7 +844,15 @@
                 scheduleEnabledInp.checked = data.schedule_enabled;
                 scheduleStartInp.value = data.schedule_start || '10:00';
                 scheduleEndInp.value = data.schedule_end || '23:00';
+                if (mediaRetentionInp) mediaRetentionInp.value = data.media_retention_days || 20;
+                if (styleExamplesInp) styleExamplesInp.checked = data.style_examples_enabled === true;
                 toggleSupportScheduleFields();
+                if (window.AiModels) {
+                    const aiState = await window.AiModels.load(true);
+                    renderGeminiModels(aiState.models, aiState.results);
+                    const timeoutInput = document.getElementById('geminiTestTimeoutInput');
+                    if (timeoutInput && aiState.timeoutMs) timeoutInput.value = Math.round(aiState.timeoutMs / 1000);
+                }
             }
         } catch (e) {
             console.error("Ошибка загрузки настроек:", e);
@@ -690,6 +902,9 @@
         const scheduleEnabled = document.getElementById('supportScheduleEnabledInput').checked;
         const scheduleStart = document.getElementById('supportScheduleStartInput').value;
         const scheduleEnd = document.getElementById('supportScheduleEndInput').value;
+        const retentionInput = document.getElementById('supportMediaRetentionInput');
+        const retentionDays = Math.min(365, Math.max(1, parseInt(retentionInput ? retentionInput.value : '20', 10) || 20));
+        const styleExamples = document.getElementById('supportStyleExamplesInput').checked;
         try {
             const res = await fetch("{{ url_for('gemini_settings') }}", {
                 method: 'POST',
@@ -697,13 +912,280 @@
                     'Content-Type': 'application/json',
                     'X-CSRFToken': "{{ csrf_token() }}"
                 },
-                body: JSON.stringify({ key: key, base_url: baseUrl, model: model, prompt: prompt, support_enabled: supportEnabled, schedule_enabled: scheduleEnabled, schedule_start: scheduleStart, schedule_end: scheduleEnd })
+                body: JSON.stringify({ key: key, base_url: baseUrl, model: model, prompt: prompt, support_enabled: supportEnabled, schedule_enabled: scheduleEnabled, schedule_start: scheduleStart, schedule_end: scheduleEnd, media_retention_days: retentionDays, style_examples_enabled: styleExamples })
             });
             if (res.ok) {
+                if (window.AiModels) {
+                    const aiState = await window.AiModels.load(true);
+                    renderGeminiModels(aiState.models, aiState.results);
+                }
                 showToast('success', 'Настройки поддержки сохранены');
                 closeGeminiModal();
             } else showToast('danger', 'Ошибка сохранения');
         } catch (e) { showToast('danger', 'Ошибка сети'); }
+    }
+
+    const geminiModelTests = {
+        models: [],
+        results: {},
+        running: false,
+        controller: null,
+        skipped: false
+    };
+
+    const geminiTestPause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    function geminiModelLatency(result) {
+        if (!result) return 'n/a';
+        if (result.answered) return window.AiModels ? window.AiModels.formatLatency(result.latency_ms) : (result.latency_ms || 0) + 'мс';
+        const errorText = result.error ? String(result.error) : '';
+        if (!errorText) return 'n/a';
+        if (errorText === 'таймаут') return 'таймаут';
+        const status = Number(result.http_status || 0);
+        if (status === 429) return 'лимит';
+        if (status === 402) return 'квота';
+        if (status === 401) return 'ключ';
+        if (status === 403) return 'нет доступа';
+        if (status === 404) return 'нет модели';
+        if (errorText.toLowerCase().includes('лимит')) return 'лимит';
+        return errorText.slice(0, 18);
+    }
+
+    function geminiModelTitle(result) {
+        if (!result) return '';
+        if (result.answered) {
+            const wait = result.timeout_ms ? 'ожидание ' + Math.round(result.timeout_ms / 1000) + ' с' : '';
+            return ['Ответ: ' + (result.answer || '—'), wait].filter(Boolean).join(' · ');
+        }
+        const parts = [];
+        if (result.error) parts.push(result.error);
+        if (result.http_status) parts.push('HTTP ' + result.http_status);
+        if (result.timeout_ms) parts.push('ожидание ' + Math.round(result.timeout_ms / 1000) + ' с');
+        return parts.join(' · ');
+    }
+
+    function syncGeminiTimeoutValue() {
+        const input = document.getElementById('geminiTestTimeoutInput');
+        if (!input) return 5;
+        const value = Math.min(120, Math.max(1, parseInt(input.value, 10) || 5));
+        input.value = value;
+        return value;
+    }
+
+    function updateGeminiTestsProgress() {
+        const label = document.getElementById('geminiTestsProgress');
+        const list = document.getElementById('geminiModelTestsList');
+        if (!label || !list) return;
+        const rows = Array.from(list.querySelectorAll('[data-model]'));
+        if (!rows.length) {
+            label.textContent = '—';
+            return;
+        }
+        const selected = rows.filter(row => {
+            const check = row.querySelector('[data-model-check]');
+            return check && check.checked;
+        }).length;
+        const checked = rows.filter(row => {
+            const status = row.querySelector('[data-model-status]');
+            const text = status ? status.textContent.trim() : '';
+            return text && text !== 'n/a' && text !== '...' && text !== 'пропущено';
+        }).length;
+        label.textContent = selected + ' из ' + rows.length + ' · проверено ' + checked;
+    }
+
+    function renderGeminiModels(models, results) {
+        const list = document.getElementById('geminiModelTestsList');
+        if (!list) return;
+        geminiModelTests.models = Array.isArray(models) ? models : [];
+        geminiModelTests.results = results || {};
+        list.innerHTML = '';
+        if (!geminiModelTests.models.length) {
+            const empty = document.createElement('p');
+            empty.className = 'px-2 py-6 text-center text-[11px] font-medium text-white/35';
+            empty.textContent = 'Нажмите «Список» или добавьте модель вручную';
+            list.appendChild(empty);
+            updateGeminiTestsProgress();
+            return;
+        }
+        const selectAll = document.getElementById('geminiSelectAllModels');
+        const selectAllChecked = !selectAll || selectAll.checked;
+        geminiModelTests.models.forEach(model => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5';
+            row.dataset.model = model;
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = selectAllChecked;
+            check.dataset.modelCheck = 'true';
+            check.className = 'h-3.5 w-3.5 shrink-0 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/40';
+            check.addEventListener('change', updateGeminiTestsProgress);
+            const name = document.createElement('span');
+            name.className = 'min-w-0 flex-1 truncate font-mono text-[11px] font-medium text-white/80';
+            name.textContent = model;
+            name.title = model;
+            const status = document.createElement('span');
+            status.dataset.modelStatus = 'true';
+            status.className = 'shrink-0 font-mono text-[10px] tabular-nums text-white/40';
+            status.textContent = geminiModelLatency(geminiModelTests.results[model]);
+            status.title = geminiModelTitle(geminiModelTests.results[model]);
+            const skip = document.createElement('button');
+            skip.type = 'button';
+            skip.dataset.modelSkip = 'true';
+            skip.className = 'hidden shrink-0 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold text-white/60 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white';
+            skip.textContent = 'Пропустить';
+            skip.addEventListener('click', () => {
+                geminiModelTests.skipped = true;
+                if (geminiModelTests.controller) geminiModelTests.controller.abort();
+            });
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white/30 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white';
+            remove.title = 'Убрать модель из списка';
+            remove.dataset.modelRemove = 'true';
+            remove.innerHTML = '<i data-lucide="x" class="h-3.5 w-3.5" aria-hidden="true"></i>';
+            remove.addEventListener('click', () => removeGeminiModel(model));
+            row.append(check, name, status, skip, remove);
+            list.appendChild(row);
+        });
+        updateGeminiTestsProgress();
+        if (window.refreshUiIcons) window.refreshUiIcons(list);
+    }
+
+    async function persistGeminiModels(models) {
+        const keyInput = document.getElementById('geminiKeyInput');
+        const baseUrlInput = document.getElementById('geminiBaseUrlInput');
+        try {
+            const res = await fetch("{{ url_for('gemini_models') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': "{{ csrf_token() }}"
+                },
+                body: JSON.stringify({
+                    models: models,
+                    key: keyInput ? keyInput.value.trim() : '',
+                    base_url: baseUrlInput ? baseUrlInput.value.trim() : ''
+                })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                showToast('danger', data.error || 'Не удалось сохранить список моделей');
+                return false;
+            }
+            renderGeminiModels(data.models || [], data.results || {});
+            if (window.AiModels) window.AiModels.apply(data.models || [], data.results || {});
+            return true;
+        } catch (e) {
+            showToast('danger', 'Ошибка сети');
+            return false;
+        }
+    }
+
+    function removeGeminiModel(model) {
+        if (geminiModelTests.running) {
+            showToast('warning', 'Дождитесь завершения проверки');
+            return;
+        }
+        const models = geminiModelTests.models.filter(item => item !== model);
+        persistGeminiModels(models);
+    }
+
+    async function addGeminiModel() {
+        const input = document.getElementById('geminiAddModelInput');
+        if (!input) return;
+        const value = input.value.trim();
+        if (!value) {
+            showToast('warning', 'Введите название модели');
+            return;
+        }
+        if (geminiModelTests.models.includes(value)) {
+            showToast('warning', 'Такая модель уже есть в списке');
+            return;
+        }
+        const saved = await persistGeminiModels([...geminiModelTests.models, value]);
+        if (saved) {
+            input.value = '';
+            showToast('success', 'Модель добавлена');
+        }
+    }
+
+    function toggleAllGeminiModels(checked) {
+        const list = document.getElementById('geminiModelTestsList');
+        if (!list) return;
+        list.querySelectorAll('[data-model-check]').forEach(check => { check.checked = checked; });
+        updateGeminiTestsProgress();
+    }
+
+    async function runGeminiModelTests() {
+        const list = document.getElementById('geminiModelTestsList');
+        if (!list || geminiModelTests.running) return;
+        const keyInput = document.getElementById('geminiKeyInput');
+        const baseUrlInput = document.getElementById('geminiBaseUrlInput');
+        const testKey = keyInput ? keyInput.value.trim() : '';
+        const testBaseUrl = baseUrlInput ? baseUrlInput.value.trim() : '';
+        const timeoutSeconds = syncGeminiTimeoutValue();
+        const selected = Array.from(list.querySelectorAll('[data-model]'))
+            .filter(row => {
+                const check = row.querySelector('[data-model-check]');
+                return check && check.checked;
+            })
+            .map(row => row.dataset.model);
+        if (!selected.length) {
+            showToast('warning', 'Отметьте модели для проверки');
+            return;
+        }
+        const runBtn = document.getElementById('geminiRunTestsBtn');
+        geminiModelTests.running = true;
+        if (runBtn) runBtn.disabled = true;
+        try {
+            for (const model of selected) {
+                const row = list.querySelector('[data-model="' + CSS.escape(model) + '"]');
+                const status = row ? row.querySelector('[data-model-status]') : null;
+                const skip = row ? row.querySelector('[data-model-skip]') : null;
+                if (status) status.textContent = '...';
+                if (skip) skip.classList.remove('hidden');
+                geminiModelTests.skipped = false;
+                geminiModelTests.controller = new AbortController();
+                let result = null;
+                try {
+                    const res = await fetch("{{ url_for('gemini_model_test') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': "{{ csrf_token() }}"
+                        },
+                        body: JSON.stringify({ model: model, key: testKey, base_url: testBaseUrl, timeout_seconds: timeoutSeconds }),
+                        signal: geminiModelTests.controller.signal
+                    });
+                    const data = await res.json();
+                    result = data && data.result ? data.result : { answered: false, error: (data && data.error) || 'ошибка' };
+                    geminiModelTests.results[model] = result;
+                } catch (e) {
+                    if (geminiModelTests.skipped) {
+                        if (status) status.textContent = 'пропущено';
+                        if (skip) skip.classList.add('hidden');
+                        updateGeminiTestsProgress();
+                        continue;
+                    }
+                    result = { answered: false, error: 'сеть' };
+                }
+                if (status) status.textContent = geminiModelLatency(result);
+                if (status) status.title = geminiModelTitle(result);
+                if (skip) skip.classList.add('hidden');
+                updateGeminiTestsProgress();
+                const rateLimited = result && result.error && String(result.error).toLowerCase().includes('лимит');
+                if (rateLimited) {
+                    showToast('warning', 'Провайдер ограничил запросы — проверка остановлена');
+                    break;
+                }
+                await geminiTestPause(400);
+            }
+        } finally {
+            geminiModelTests.running = false;
+            geminiModelTests.controller = null;
+            if (runBtn) runBtn.disabled = false;
+            if (window.AiModels) window.AiModels.load(true);
+        }
     }
 
     async function loadGeminiModels() {
@@ -734,6 +1216,8 @@
                 option.value = model;
                 list.appendChild(option);
             });
+            renderGeminiModels(data.models || [], data.results || {});
+            if (window.AiModels) window.AiModels.apply(data.models || [], data.results || {});
             showToast('success', 'Доступно моделей: ' + (data.models || []).length);
         } catch (e) {
             showToast('danger', 'Ошибка сети');
@@ -749,6 +1233,8 @@
     function openCloseTicketModal() {
         const ticketNumber = document.getElementById('close-ticket-number');
         if (ticketNumber) ticketNumber.textContent = '#' + (activeTicketId || '—');
+        const notifyInput = document.getElementById('closeTicketNotifyInput');
+        if (notifyInput) notifyInput.checked = true;
         openModal('closeTicketModal');
         const content = document.getElementById('closeTicketModalContent');
         requestAnimationFrame(() => {
@@ -772,6 +1258,8 @@
         }
         const formData = new FormData();
         formData.append('t_action', 'close');
+        const notifyInput = document.getElementById('closeTicketNotifyInput');
+        formData.append('notify_user', !notifyInput || notifyInput.checked ? '1' : '0');
         const csrfToken = document.querySelector('[name="csrf_token"]');
         if (csrfToken) formData.append('csrf_token', csrfToken.value);
         try {

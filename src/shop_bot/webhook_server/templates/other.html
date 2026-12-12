@@ -663,12 +663,18 @@ title="Premium Emoji"><i data-lucide="smile-plus"
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 sm:p-5">
-            <div class="mb-6 flex items-center justify-between gap-4">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 <div class="flex items-center gap-2.5">
                     <span class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-400/[0.08] text-sky-300"><i data-lucide="list" class="h-4 w-4" aria-hidden="true"></i></span>
                     <h3 class="text-sm font-semibold tracking-tight text-white">Существующие промокоды</h3>
                 </div>
-                <button type="button" onclick="deleteAllPromos()" class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-red-400/20 bg-red-400/[0.08] px-3 text-[11px] font-semibold text-red-300 transition duration-150 hover:bg-red-400/[0.14]"><i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>Удалить все</button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="grid grid-cols-2 gap-1 rounded-lg border border-white/[0.06] bg-white/[0.03] p-1">
+                        <button type="button" data-promo-scope="manual" class="promo-scope-tab rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors duration-150">Мои промокоды</button>
+                        <button type="button" data-promo-scope="auto" title="Создаются автоматически сценарием «Ушедшие клиенты»" class="promo-scope-tab rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors duration-150">Авто-промокоды</button>
+                    </div>
+                    <button type="button" onclick="deleteAllPromos()" class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-red-400/20 bg-red-400/[0.08] px-3 text-[11px] font-semibold text-red-300 transition duration-150 hover:bg-red-400/[0.14]"><i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>Удалить все</button>
+                </div>
             </div>
 
             <div class="overflow-x-auto">
@@ -676,9 +682,9 @@ title="Premium Emoji"><i data-lucide="smile-plus"
                     <thead class="border-b border-white/[0.06] bg-white/[0.02]">
                         <tr>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Код</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Скидка / Бонус</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Использовано</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Лимит на юзера</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50"><button type="button" data-promo-sort="discount" class="promo-sort-btn inline-flex items-center gap-1 transition-colors duration-150 hover:text-white">Скидка / Бонус<span class="material-symbols-outlined promo-sort-icon hidden text-[13px]" aria-hidden="true">arrow_downward</span></button></th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50"><button type="button" data-promo-sort="used" class="promo-sort-btn inline-flex items-center gap-1 transition-colors duration-150 hover:text-white">Использовано<span class="material-symbols-outlined promo-sort-icon hidden text-[13px]" aria-hidden="true">arrow_downward</span></button></th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50"><button type="button" data-promo-sort="per_user" class="promo-sort-btn inline-flex items-center gap-1 transition-colors duration-150 hover:text-white">Лимит на юзера<span class="material-symbols-outlined promo-sort-icon hidden text-[13px]" aria-hidden="true">arrow_downward</span></button></th>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Срок действия</th>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-white/50">Статус</th>
                             <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-white/50">Действия</th>
@@ -691,6 +697,14 @@ title="Premium Emoji"><i data-lucide="smile-plus"
                     </tbody>
                 </table>
             </div>
+            <footer id="promo-list-footer" class="mt-3 hidden flex-wrap items-center justify-between gap-2">
+                <p class="text-[11px] text-white/40">Всего: <span id="promo-list-total" class="tabular-nums text-white/65">0</span></p>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="promo-list-prev" class="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="chevron-left" class="h-3.5 w-3.5" aria-hidden="true"></i>Назад</button>
+                    <span class="px-1 text-[11px] tabular-nums text-white/45">Стр. <span id="promo-list-page" class="text-white/75">1</span> из <span id="promo-list-pages" class="text-white/75">1</span></span>
+                    <button type="button" id="promo-list-next" class="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40">Вперёд<i data-lucide="chevron-right" class="h-3.5 w-3.5" aria-hidden="true"></i></button>
+                </div>
+            </footer>
         </div>
 </section>
 
@@ -4091,24 +4105,115 @@ title="Premium Emoji"><i data-lucide="smile-plus"
             }
         };
 
+        function promoListStateSafe() {
+            if (!window.promoListState) {
+                window.promoListState = { scope: 'manual', page: 1, sort: 'created', order: 'desc' };
+            }
+            return window.promoListState;
+        }
+
+        function updatePromoScopeTabs() {
+            document.querySelectorAll('.promo-scope-tab').forEach(tab => {
+                const active = tab.dataset.promoScope === promoListStateSafe().scope;
+                tab.classList.toggle('bg-white/[0.08]', active);
+                tab.classList.toggle('text-white', active);
+                tab.classList.toggle('text-white/45', !active);
+            });
+        }
+
+        function updatePromoSortButtons() {
+            document.querySelectorAll('.promo-sort-btn').forEach(btn => {
+                const active = btn.dataset.promoSort === promoListStateSafe().sort;
+                btn.classList.toggle('text-white', active);
+                const icon = btn.querySelector('.promo-sort-icon');
+                if (icon) {
+                    icon.classList.toggle('hidden', !active);
+                    icon.textContent = promoListStateSafe().order === 'desc' ? 'arrow_downward' : 'arrow_upward';
+                }
+            });
+        }
+
+        function setPromoScope(scope) {
+            const state = promoListStateSafe();
+            if (state.scope === scope) return;
+            state.scope = scope;
+            state.page = 1;
+            updatePromoScopeTabs();
+            loadPromos();
+        }
+
         async function loadPromos() {
             try {
-                const resp = await fetch('/other/promo/list');
+                const state = promoListStateSafe();
+                const scopeParam = state.scope === 'auto' ? 'auto' : 'manual';
+                const resp = await fetch(`/other/promo/list?scope=${scopeParam}&page=${state.page}&sort=${state.sort}&order=${state.order}`);
                 const data = await resp.json();
 
                 if (data.ok && data.promos) {
+                    state.page = data.page || 1;
                     renderPromos(data.promos);
+                    renderPromoPagination(data);
+                } else if (data && data.error) {
+                    window.showToast('danger', `Ошибка загрузки промокодов: ${data.error}`);
                 }
             } catch (e) {
                 console.error('Failed to load promos:', e);
+                window.showToast('danger', 'Ошибка загрузки промокодов');
             }
         }
+
+        function renderPromoPagination(data) {
+            const footer = document.getElementById('promo-list-footer');
+            if (!footer) return;
+            const page = data.page || 1;
+            const pages = Math.max(1, data.pages || 1);
+            document.getElementById('promo-list-total').textContent = data.total ?? 0;
+            document.getElementById('promo-list-page').textContent = page;
+            document.getElementById('promo-list-pages').textContent = pages;
+            document.getElementById('promo-list-prev').disabled = page <= 1;
+            document.getElementById('promo-list-next').disabled = page >= pages;
+            footer.classList.remove('hidden');
+            footer.classList.add('flex');
+        }
+
+        document.querySelectorAll('.promo-scope-tab').forEach(tab => {
+            tab.addEventListener('click', () => setPromoScope(tab.dataset.promoScope));
+        });
+        document.querySelectorAll('.promo-sort-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const state = promoListStateSafe();
+                const key = btn.dataset.promoSort;
+                if (state.sort === key) {
+                    state.order = state.order === 'desc' ? 'asc' : 'desc';
+                } else {
+                    state.sort = key;
+                    state.order = 'desc';
+                }
+                state.page = 1;
+                updatePromoSortButtons();
+                loadPromos();
+            });
+        });
+        document.getElementById('promo-list-prev').addEventListener('click', () => {
+            const state = promoListStateSafe();
+            if (state.page > 1) {
+                state.page -= 1;
+                loadPromos();
+            }
+        });
+        document.getElementById('promo-list-next').addEventListener('click', () => {
+            promoListStateSafe().page += 1;
+            loadPromos();
+        });
+        updatePromoScopeTabs();
+        updatePromoSortButtons();
 
         function renderPromos(promos) {
             const tbody = document.getElementById('promo-table-body');
 
             if (promos.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-white/50">Промокодов нет</td></tr>';
+                const emptyText = promoListStateSafe().scope === 'auto' ? 'Автопромокодов пока нет' : 'Промокодов нет';
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-white/50">${emptyText}</td></tr>`;
                 return;
             }
 

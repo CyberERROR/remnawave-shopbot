@@ -82,9 +82,11 @@ from shop_bot.data_manager.database import (
     get_button_configs, create_button_config, update_button_config, 
     delete_button_config, reorder_button_configs, DB_FILE,
     add_seller_user, get_seller_user, delete_seller_user, update_user_username,
-    update_user_first_name, update_user_telegram_profile, get_admin_stats, sanitize_person_name
+    update_user_first_name, update_user_telegram_profile, get_admin_stats, sanitize_person_name,
+    set_ticket_ai_handoff
 )
 from shop_bot.data_manager.database import update_host_remnawave_settings, get_plan_by_id, update_host_button_style
+from shop_bot.support_bot.media_store import build_media_attachment, resolve_media_file
 import sqlite3
 from .modules.other import register_other_routes
 from .modules.update import register_update_routes, get_project_info
@@ -1088,7 +1090,10 @@ def create_webhook_app(bot_controller_instance):
             
         return jsonify({
             "table_html": table_html,
-            "pagination_html": pagination_html
+            "pagination_html": pagination_html,
+            "page": page,
+            "total_pages": total_pages,
+            "total": total
         })
 
     @flask_app.route('/support/counts.json')
@@ -3688,6 +3693,22 @@ def create_webhook_app(bot_controller_instance):
         common_data = get_common_template_data()
         return render_template('admin_balance.html', user=user, balance=balance, referrals=referrals, **common_data)
 
+    def _prepare_support_messages(messages):
+        prepared = []
+        for message in messages or []:
+            item = dict(message)
+            item['attachment'] = build_media_attachment(item.get('media'))
+            prepared.append(item)
+        return prepared
+
+    @flask_app.route('/support/media/<path:relative_path>')
+    @login_required
+    def support_media_file(relative_path):
+        file_path = resolve_media_file(relative_path)
+        if not file_path:
+            return ('', 404)
+        return send_file(str(file_path), conditional=True)
+
     @flask_app.route('/support')
     @login_required
     def support_list_page():
@@ -3741,6 +3762,10 @@ def create_webhook_app(bot_controller_instance):
                 else:
                     add_support_message(ticket_id, sender='admin', content=message)
                     try:
+                        set_ticket_ai_handoff(ticket_id, False)
+                    except Exception:
+                        logger.debug(f"Не удалось снять отметку передачи оператору для тикета {ticket_id}")
+                    try:
                         bot = _support_bot_controller.get_bot_instance()
                         loop = current_app.config.get('EVENT_LOOP')
                         user_chat_id = ticket.get('user_id')
@@ -3779,6 +3804,10 @@ def create_webhook_app(bot_controller_instance):
             elif action == 'close':
                 if ticket.get('status') != 'closed' and set_ticket_status(ticket_id, 'closed'):
                     try:
+                        set_ticket_ai_handoff(ticket_id, False)
+                    except Exception:
+                        logger.debug(f"Не удалось снять отметку передачи оператору для тикета {ticket_id}")
+                    try:
                         bot = _support_bot_controller.get_bot_instance()
                         loop = current_app.config.get('EVENT_LOOP')
                         forum_chat_id = ticket.get('forum_chat_id')
@@ -3790,19 +3819,22 @@ def create_webhook_app(bot_controller_instance):
                             )
                     except Exception as e:
                         logger.warning(f"Закрытие тикета: не удалось закрыть тему форума для тикета {ticket_id}: {e}")
-                    try:
-                        bot = _support_bot_controller.get_bot_instance()
-                        loop = current_app.config.get('EVENT_LOOP')
-                        user_chat_id = ticket.get('user_id')
-                        if bot and loop and loop.is_running() and user_chat_id:
-                            text = (
-                                f"✅ <b>Ваш тикет #{ticket_id} был закрыт</b>\n\n"
-                                f"✉️ <i>Если у вас появятся другие вопросы или ваш вопрос не решен</i>\n\n"
-                                f"💌 <b>Вы можете создать новое обращение при необходимости.</b>"
-                            )
-                            asyncio.run_coroutine_threadsafe(bot.send_message(int(user_chat_id), text), loop)
-                    except Exception as e:
-                        logger.warning(f"Закрытие тикета: не удалось уведомить пользователя {ticket.get('user_id')} о закрытии тикета #{ticket_id}: {e}")
+                    notify_value = request.form.get('notify_user')
+                    notify_user = True if notify_value is None else str(notify_value).lower() in {'1', 'true', 'yes', 'on'}
+                    if notify_user:
+                        try:
+                            bot = _support_bot_controller.get_bot_instance()
+                            loop = current_app.config.get('EVENT_LOOP')
+                            user_chat_id = ticket.get('user_id')
+                            if bot and loop and loop.is_running() and user_chat_id:
+                                text = (
+                                    f"✅ <b>Ваш тикет #{ticket_id} был закрыт</b>\n\n"
+                                    f"✉️ <i>Если у вас появятся другие вопросы или ваш вопрос не решен</i>\n\n"
+                                    f"💌 <b>Вы можете создать новое обращение при необходимости.</b>"
+                                )
+                                asyncio.run_coroutine_threadsafe(bot.send_message(int(user_chat_id), text), loop)
+                        except Exception as e:
+                            logger.warning(f"Закрытие тикета: не удалось уведомить пользователя {ticket.get('user_id')} о закрытии тикета #{ticket_id}: {e}")
                     flash('Тикет закрыт.', 'success')
                 else:
                     flash('Не удалось закрыть тикет.', 'danger')
@@ -3839,8 +3871,8 @@ def create_webhook_app(bot_controller_instance):
                     flash('Не удалось открыть тикет.', 'danger')
                 return redirect(url_for('support_ticket_page', ticket_id=ticket_id))
 
-        messages = get_ticket_messages(ticket_id)
-        
+        messages = _prepare_support_messages(get_ticket_messages(ticket_id))
+
         if request.args.get('partial') == 'true':
             return render_template('ticket.html', ticket=ticket, messages=messages, partial_mode=True)
 

@@ -943,6 +943,7 @@ def _ensure_support_tickets_columns(cursor: sqlite3.Cursor) -> None:
     extras = {
         "forum_chat_id": "TEXT",
         "message_thread_id": "INTEGER",
+        "ai_handoff": "INTEGER DEFAULT 0",
     }
     for column, definition in extras.items():
         _ensure_table_column(cursor, "support_tickets", column, definition)
@@ -4818,6 +4819,78 @@ def get_ticket_messages(ticket_id: int) -> list[dict]:
         f"Не удалось получить сообщения для тикета {ticket_id}"
     )
 # ===============================
+
+
+# ===== GET_ADMIN_SUPPORT_EXAMPLES =====
+def get_admin_support_examples(limit: int = 50, exclude_ticket_id: int | None = None) -> list[str]:
+    query = """
+        SELECT content FROM support_messages
+        WHERE sender = 'admin' AND content IS NOT NULL AND TRIM(content) != ''
+    """
+    params: list = []
+    if exclude_ticket_id:
+        query += " AND ticket_id != ?"
+        params.append(int(exclude_ticket_id))
+    query += " ORDER BY created_at DESC LIMIT ?"
+    params.append(max(1, int(limit)))
+    rows = _fetch_list(query, tuple(params), "Не удалось получить примеры ответов поддержки")
+    return [str(row.get('content') or '').strip() for row in rows or [] if str(row.get('content') or '').strip()]
+# ======================================
+
+
+# ===== SET_TICKET_AI_HANDOFF =====
+def set_ticket_ai_handoff(ticket_id: int, value: bool = True) -> bool:
+    cursor = _exec(
+        "UPDATE support_tickets SET ai_handoff = ? WHERE ticket_id = ?",
+        (1 if value else 0, int(ticket_id)),
+        f"Не удалось обновить отметку передачи оператору для тикета {ticket_id}"
+    )
+    return cursor is not None and cursor.rowcount > 0
+# =================================
+
+
+# ===== SEARCH_SUPPORT_HISTORY =====
+def search_support_history(keywords: list[str], exclude_ticket_id: int | None = None, scan_limit: int = 2000) -> list[int]:
+    tokens = [str(keyword or '').strip().lower() for keyword in keywords or [] if str(keyword or '').strip()]
+    if not tokens:
+        return []
+    rows = _fetch_list(
+        "SELECT ticket_id, content, created_at FROM support_messages WHERE sender = 'user' ORDER BY created_at DESC LIMIT ?",
+        (max(1, int(scan_limit)),),
+        "Не удалось прочитать историю обращений"
+    )
+    excluded = int(exclude_ticket_id) if exclude_ticket_id else None
+    scores: dict[int, tuple[int, str]] = {}
+    for row in rows or []:
+        ticket_id = int(row.get('ticket_id') or 0)
+        if not ticket_id or (excluded and ticket_id == excluded):
+            continue
+        content = str(row.get('content') or '').lower()
+        if not content:
+            continue
+        hits = sum(1 for token in tokens if token in content)
+        if not hits:
+            continue
+        stamp = str(row.get('created_at') or '')
+        current = scores.get(ticket_id)
+        if current is None or hits > current[0] or (hits == current[0] and stamp > current[1]):
+            scores[ticket_id] = (hits, stamp)
+    ordered = sorted(scores.items(), key=lambda item: item[1][1], reverse=True)
+    ordered.sort(key=lambda item: item[1][0], reverse=True)
+    return [ticket_id for ticket_id, _ in ordered]
+# ================================
+
+
+# ===== GET_USER_TRANSACTIONS =====
+def get_user_transactions(user_id: int, limit: int = 5) -> list[dict]:
+    return _fetch_list(
+        "SELECT created_date, amount, payment_method, status FROM transactions "
+        "WHERE user_id = ? AND LOWER(status) IN ('paid', 'completed', 'success') "
+        "ORDER BY datetime(created_date) DESC LIMIT ?",
+        (int(user_id), max(1, int(limit))),
+        f"Не удалось получить платежи пользователя {user_id}"
+    )
+# =================================
 
 
 # ===== SET_TICKET_STATUS =====
